@@ -58,7 +58,7 @@ function createInvokeActions(ipcRenderer) {
     getPointerVisibilityStatus: invokeWithFallback(ipcRenderer, {
       channel: "get-pointer-visibility-status",
       label: "getPointerVisibilityStatus",
-      fallback: () => ({ success: true, mode: "stealth", isStealth: true }),
+      fallback: () => ({ success: true, mode: "system", isStealth: false }),
     }),
 
     dockToTop: invokeWithFallback(ipcRenderer, {

@@ -414,13 +414,13 @@ function registerAssistantIpc({
     if (typeof mode === 'string') {
       return windowController.setPointerMode?.(mode) ?? { success: true, mode };
     }
-    return windowController.togglePointerVisibility?.() ?? { success: true, mode: 'stealth' };
+    return windowController.togglePointerVisibility?.() ?? { success: true, mode: 'system' };
   });
 
   ipcMain.handle('get-pointer-visibility-status', () => {
     return {
       success: true,
-      ...(windowController.getPointerStatus?.() ?? { mode: 'stealth', isStealth: true })
+      ...(windowController.getPointerStatus?.() ?? { mode: 'system', isStealth: false })
     };
   });
 

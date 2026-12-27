@@ -49,11 +49,13 @@ test("the transcript button never drops to off while a source is starting", asyn
     async resume() {}
     async close() {}
   };
+  const state = createTranscriptionSourceState();
+  state.selectedSources.mic = true; // off by default; here both sources are started
   manager = createTranscriptionManager({
     transcriptionToggle: button,
     normalizeSourceRule: normalizeSource,
     sourceLabelRule: sourceLabel,
-    transcriptionSourceState: createTranscriptionSourceState(),
+    transcriptionSourceState: state,
     audioPipeline: {
       resetSourceSampleQueue() {},
       buildAudioProcessor: async () => ({}),
@@ -131,4 +133,16 @@ test("stopping while a source is still connecting leaves it off", async () => {
     assert.equal(state.getSourceStatus(source), "off", source);
   }
   assert.deepEqual(released, ["mic", "system"]);
+});
+
+test("only Them is on at the start; Me stays off until the user switches it on", async () => {
+  const { createTranscriptionSourceState } = await import(
+    "../src/windows/assistant/renderer/features/stt/source-state.js"
+  );
+  assert.deepEqual(createTranscriptionSourceState().getSelectedSources(), { system: true, mic: false });
+  const html = require("node:fs").readFileSync(
+    require("node:path").join(__dirname, "../src/windows/assistant/renderer.html"),
+    "utf8",
+  );
+  assert.match(html, /class="source-toggle source-mic"/);
 });

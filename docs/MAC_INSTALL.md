@@ -64,7 +64,11 @@ normal output back. By hand:
    or headphones and **BlackHole 2ch**.
 3. Choose that device in **System Preferences > Sound > Output**, and restart InterviewNote.
 
-The volume keys do not work with this output. Use headphones, or the microphone hears the speakers too.
+The volume keys do not work with this output.
+
+On speakers the microphone hears the host too. While Host is on, InterviewNote compares the microphone with
+the computer's sound and silences what is only the speakers. Speaking over the host works when you are
+clearly louder than the speakers, so quiet words said at the same time can be lost. Headphones avoid this.
 
 ## Mac limitations
 

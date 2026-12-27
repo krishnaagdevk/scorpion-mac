@@ -35,8 +35,9 @@ function addUserToolsToPath({
 }
 
 // Without this permission macOS does not fail: it returns a picture of the empty desktop.
-async function ensureScreenAccess({ systemPreferences, desktopCapturer, platform = process.platform }) {
+async function ensureScreenAccess({ systemPreferences, desktopCapturer, platform = process.platform, onPrompt }) {
   if (platform !== 'darwin' || systemPreferences.getMediaAccessStatus('screen') === 'granted') return;
+  onPrompt?.();
   // Asking for sources is what makes macOS show its prompt and list the app in the settings.
   await desktopCapturer
     .getSources({ types: ['screen'], thumbnailSize: { width: 1, height: 1 } })
@@ -44,8 +45,10 @@ async function ensureScreenAccess({ systemPreferences, desktopCapturer, platform
   if (systemPreferences.getMediaAccessStatus('screen') !== 'granted') throw new Error(SCREEN_DENIED);
 }
 
-async function ensureMicrophoneAccess({ systemPreferences, platform = process.platform }) {
-  return platform !== 'darwin' || systemPreferences.askForMediaAccess('microphone');
+async function ensureMicrophoneAccess({ systemPreferences, platform = process.platform, onPrompt }) {
+  if (platform !== 'darwin') return true;
+  if (systemPreferences.getMediaAccessStatus?.('microphone') !== 'granted') onPrompt?.();
+  return systemPreferences.askForMediaAccess('microphone');
 }
 
 module.exports = {

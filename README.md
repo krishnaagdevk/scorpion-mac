@@ -168,7 +168,7 @@ The defaults are in [src/config.js](./src/config.js). Change them in Settings > 
 | `Alt+Shift+C` | **Clear Chat** | Clear chat messages, screenshots, and AI history |
 | `Alt+Shift+P` | **Pass-Through Mode** | Forward mouse clicks and typing directly to apps underneath the overlay |
 | `Alt+Shift+D` | **Dock to Top** | Dock overlay into a slim top bar above your IDE or editor |
-| `Alt+Shift+M` | **Toggle Pointer Mode** | Switch between the hidden pointer (whole screen) and the normal mouse pointer |
+| `Alt+Shift+M` | **Toggle Pointer Mode** | Switch between the normal mouse pointer (default) and the hidden pointer (whole screen) |
 | `Alt+Shift+H` | **Toggle Privacy / Opacity** | Toggle compact privacy opacity state |
 | `Alt+Shift+V` | **Hide / Restore All** | Hide all workspace windows cleanly or restore previous positions |
 | `Alt+Shift+W` | **Hide / Show Main** | Hide or show only the main window; the Q&A window stays |

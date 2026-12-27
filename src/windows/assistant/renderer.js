@@ -387,7 +387,7 @@ let stealthCursorInstance = null;
 function paintPointerStealthPill(mode) {
   pointerStealthPill?.setAttribute(
     "aria-pressed",
-    String((mode || "stealth") === "stealth"),
+    String(mode === "stealth"),
   );
 }
 
@@ -979,19 +979,33 @@ function setupHudAiProviderSwitcher(initialProvider) {
   });
 }
 
+// While the normal pointer is on, say which keys change it, until closed. Only Windows really keeps
+// the app's own pointer out of a screen share, so only there does the popup promise that.
+function showPointerHint(show) {
+  const hint = document.getElementById("pointer-hint");
+  if (!hint) return;
+  hint.classList.toggle("show", show);
+  if (!show) return;
+  document.getElementById("pointer-hint-text").textContent = /Mac/i.test(navigator.platform)
+    ? "Normal pointer on. Switch to the app's pointer:"
+    : "Normal pointer on. To keep it out of screen sharing:";
+  document.getElementById("pointer-hint-close").onclick = () => hint.classList.remove("show");
+}
+
 async function init() {
   setupStealthTooltips();
   if (window.StealthCursor?.initStealthCursor && !stealthCursorInstance) {
     stealthCursorInstance = window.StealthCursor.initStealthCursor({
       onModeChange: (mode, changed) => {
         paintPointerStealthPill(mode);
-        if (changed)
-          showFeedback(
-            mode === "system"
-              ? "Normal mouse pointer"
-              : "Hidden pointer: only you see it, on the whole screen",
-            "info",
-          );
+        // Also on the first call, at launch, when nothing has changed yet.
+        if (changed || !document.getElementById("pointer-hint")?.dataset.seen) {
+          showPointerHint(mode === "system");
+          const hint = document.getElementById("pointer-hint");
+          if (hint) hint.dataset.seen = "1";
+        }
+        if (changed && mode !== "system")
+          showFeedback("Hidden pointer: only you see it, on the whole screen", "info");
       },
       getInitialStatus: () =>
         window.electronAPI?.getPointerVisibilityStatus?.(),
@@ -1221,7 +1235,12 @@ async function init() {
       }
     });
     paintPointerStealthPill(
-      stealthCursorInstance ? stealthCursorInstance.getMode() : "stealth",
+      stealthCursorInstance ? stealthCursorInstance.getMode() : "system",
+    );
+    // The toast goes away in seconds, so at the start the hint is left in the chat.
+    addChatMessage(
+      "system",
+      "Normal mouse pointer is on. Press Alt+Shift+M to switch on the hidden pointer.",
     );
   }
   if (window.electronAPI?.onClickThroughModeChanged) {

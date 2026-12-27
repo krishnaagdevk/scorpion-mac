@@ -9,7 +9,7 @@ export function sourceLabel(source) {
 export function createTranscriptionSourceState() {
   const selectedSources = {
     system: true,
-    mic: true,
+    mic: false, // the user's own side is heard only when they switch it on
   };
 
   const sourceStatuses = {

@@ -30,7 +30,7 @@ function initStealthCursor({
   toggleApi = null,
   onPointerVisibilityChanged = null
 } = {}) {
-  let currentMode = 'stealth'; // 'stealth' | 'hidden' | 'system'
+  let currentMode = 'system'; // 'stealth' | 'hidden' | 'system'
   let wholeScreen = false; // The main process draws the pointer (screen-pointer.js), here too.
   let cursorEl = document.getElementById(CURSOR_ID);
 
@@ -74,8 +74,8 @@ function initStealthCursor({
   }
 
   function applyMode(mode) {
-    const changed = currentMode !== (mode || 'stealth');
-    currentMode = mode || 'stealth';
+    const changed = currentMode !== (mode || 'system');
+    currentMode = mode || 'system';
     const docEl = document.documentElement;
 
     if (currentMode === 'stealth') {
@@ -158,7 +158,7 @@ function initStealthCursor({
   window.addEventListener('blur', handlePointerLeave, { passive: true });
 
   // Initial default mode
-  applyMode('stealth');
+  applyMode('system');
 
   // Subscribe to IPC mode changes
   let unsubscribe = null;
