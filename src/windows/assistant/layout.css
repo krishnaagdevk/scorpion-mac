@@ -1,0 +1,628 @@
+/* The one-window layout: control bar, panel with tabs, ⋯ menu. Loaded after styles.css. */
+
+:root {
+  --bar-space: 50px; /* the bar and the gap below it; layers over the panel start here */
+  /* Clear glass between the cards, so the screen behind can be read; nearly solid under text, so its
+     pattern does not disturb reading. Soft, not pure, black and white. */
+  --surface: rgba(20, 24, 32, 0.22);
+  --backing: rgba(20, 24, 32, 0.9);
+  --text: #e3e7ee;
+  --text-soft: #b9c3d1;
+  --accent-soft: #9ccdeb;
+  --surface-solid: rgba(22, 25, 33, 0.97);
+  --panel: rgb(20, 24, 32); /* settings, tour, paywall */
+  --accent: #fde047;
+  --accent-line: rgba(250, 204, 21, 0.55);
+  --bar-text: #f1f5f9;
+}
+
+body.theme-dark {
+  --surface-solid: rgba(20, 24, 32, 0.98);
+}
+
+/* Light theme: clear glass, after OpenCluely's Electron windows. Neutral see-through black, white text,
+   green accents. It only changes what is listed here and in light.css; the rest is the dark theme. */
+body.theme-light {
+  --surface: rgba(20, 20, 20, 0.26);
+  --backing: rgba(12, 12, 12, 0.46);
+  --panel: rgba(16, 16, 16, 0.68);
+  --surface-solid: rgba(28, 28, 28, 0.93); /* menus and notices, over other text */
+  --text: #fff;
+  --text-soft: #ececec;
+  --accent: #5fd065;
+  --accent-soft: #a5e8a8;
+  --accent-line: rgba(255, 255, 255, 0.24);
+  --bar-text: #fff;
+}
+
+.control-bar,
+.main-panel
+  :is(
+    .panel-tabs,
+    .qa-toolbar,
+    .qa-card-header,
+    .identified-question-card,
+    .teleprompter-answer-container,
+    .chat-message,
+    .qa-ask-bar,
+    .chat-composer,
+    .qa-footer
+  ) {
+  background-image: linear-gradient(var(--backing) 0 100%);
+}
+
+.glass-container,
+body.theme-dark .glass-container {
+  padding: 6px;
+  gap: 8px;
+  align-items: center;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  transition: none; /* its size is measured right after folding */
+}
+
+/* --- Bar --- */
+.control-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: max-content;
+  max-width: 100%;
+  height: 36px;
+  padding: 0 6px 0 14px;
+  color: var(--bar-text);
+  background-color: var(--surface);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.bar-status {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-right: 6px;
+}
+
+.control-bar .timer {
+  color: inherit;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.control-bar .status-dot {
+  width: 7px;
+  height: 7px;
+  background: #94a3b8;
+  animation: none;
+}
+
+.control-bar:has(.transcription-btn.connecting) .status-dot {
+  background: #fbbf24;
+}
+
+.control-bar:has(.transcription-btn.listening) .status-dot {
+  background: #22c55e;
+  animation: statusDotPulse 2s infinite;
+}
+
+.bar-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.bar-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 9px;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.bar-icon-btn {
+  width: 26px;
+  justify-content: center;
+  padding: 0;
+}
+
+.bar-btn:hover:not(:disabled),
+.bar-btn[aria-expanded="true"]#more-btn {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.bar-btn:disabled {
+  opacity: 0.5;
+}
+
+:is(.bar-btn, .tab, .more-menu button):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.control-bar kbd,
+.more-menu kbd {
+  padding: 1px 5px;
+  color: #cbd5e1;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 5px;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.transcription-btn:not(.connecting, .listening) :is(.when-connecting, .when-on),
+.transcription-btn.connecting :is(.when-off, .when-on),
+.transcription-btn.listening :is(.when-off, .when-connecting) {
+  display: none;
+}
+
+.transcription-btn.listening {
+  color: #86efac;
+}
+
+#qa-window-pill svg {
+  transition: rotate 0.15s ease;
+}
+
+#qa-window-pill[aria-expanded="false"] svg {
+  rotate: 180deg;
+}
+
+@media (max-width: 640px) {
+  .glass-container:not(.hud-collapsed) .control-bar kbd {
+    display: none;
+  }
+}
+
+/* --- Folded: only the bar --- */
+.hud-collapsed > :not(.control-bar) {
+  display: none !important;
+}
+
+.hud-collapsed .control-bar {
+  max-width: none;
+}
+
+body:has(.hud-collapsed) :is(.more-menu, .setup-banner, .stealth-tooltip) {
+  display: none !important;
+}
+
+/* --- Panel --- */
+.main-panel {
+  flex: 1;
+  align-self: stretch;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--accent-line);
+  border-radius: 14px;
+}
+
+.panel-tabs {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Smallest windows: the tabs and × stay on one line, whatever the pass badge says. */
+@media (max-width: 600px) {
+  .panel-tabs:has(.license-badge.ok) .license-open-btn {
+    display: none; /* also in Settings > Pass */
+  }
+
+  .panel-tabs:has(.license-badge:not(.ok, .hidden)) {
+    flex-wrap: wrap;
+    row-gap: 0;
+
+    /* The badge goes on a line of its own, below the tabs and ×. */
+    &::after {
+      content: "";
+      order: 1;
+      flex-basis: 100%;
+    }
+
+    :is(.license-badge, .license-open-btn) {
+      order: 2;
+      margin: 0 0 4px;
+    }
+  }
+}
+
+.tablist {
+  display: flex;
+  gap: 4px;
+  margin-right: auto;
+}
+
+.tab {
+  position: relative;
+  padding: 6px 10px 8px;
+  color: #cbd5e1;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tab[aria-selected="true"] {
+  color: #fff;
+}
+
+.tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 10px -1px;
+  border-bottom: 2px solid var(--accent);
+}
+
+.transcript-panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.transcript-panel[hidden] {
+  display: none;
+}
+
+.transcript-panel .chat-container {
+  backdrop-filter: none;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+
+.transcript-panel .chat-header {
+  display: none;
+}
+
+.transcript-panel .transcription-monitor {
+  flex: none;
+  max-height: 40%;
+  margin: 8px 12px 0;
+  overflow: auto;
+}
+
+/* --- Things over the panel; the bar stays usable --- */
+.settings-panel,
+.close-confirmation {
+  inset: var(--bar-space) 6px 6px;
+  border-radius: 14px;
+}
+
+.close-confirmation-card {
+  background: var(--surface-solid);
+}
+
+/* Working: a small strip, so the answer and the conversation stay readable. */
+.loading-overlay {
+  inset: auto auto 106px 50%;
+  translate: -50%;
+  padding: 6px 8px 6px 14px;
+  background: var(--surface-solid);
+  border: 1px solid var(--accent-line);
+  border-radius: 999px;
+  backdrop-filter: none;
+}
+
+.loading-content {
+  flex-direction: row;
+  gap: 10px;
+  padding: 0;
+  white-space: nowrap;
+}
+
+.loading-content .analyzing-icon {
+  display: none;
+}
+
+.loading-text {
+  font-size: 12px;
+}
+
+.status-text,
+body.theme-dark .status-text {
+  position: absolute;
+  inset: auto auto 106px 50%;
+  translate: -50%;
+  transform: none;
+  max-width: 80%;
+  padding: 6px 12px;
+  color: #f1f5f9;
+  background: var(--surface-solid);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  font-size: 12px;
+  z-index: 240;
+}
+
+.glass-container:has(.loading-overlay:not(.hidden)) .status-text {
+  bottom: 148px;
+}
+
+/* --- ⋯ menu --- */
+.more-menu {
+  position: fixed;
+  top: var(--bar-space);
+  right: max(6px, calc(50vw - 270px));
+  z-index: 1050; /* above the paywall, so Close and Checks stay reachable */
+  width: min(270px, calc(100vw - 12px));
+  max-height: calc(100vh - var(--bar-space) - 6px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
+  padding: 5px 6px;
+  color: #f1f5f9;
+  background: var(--surface-solid);
+  border: 1px solid var(--accent-line);
+  border-radius: 14px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+
+.more-menu[hidden] {
+  display: none;
+}
+
+.menu-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.menu-group + .menu-group {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+/* The switches were pills with their own colours each; here they are plain rows. */
+.more-menu .menu-group > button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 25px;
+  margin: 0;
+  padding: 2px 8px;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  box-shadow: none;
+  opacity: 1;
+  animation: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.more-menu .menu-group > button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.more-menu .menu-group > button:disabled {
+  opacity: 0.5;
+}
+
+.more-menu .menu-group > :is(.active, .connected, [aria-pressed="true"]) {
+  color: var(--accent);
+}
+
+.more-menu [aria-pressed="true"]:not(.theme-toggle-btn, .active)::after {
+  content: "✓";
+  margin-left: auto;
+}
+
+.more-menu kbd {
+  margin-left: auto;
+}
+
+.more-menu svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+}
+
+.more-menu .menu-group > .menu-danger {
+  color: #fca5a5;
+}
+
+.menu-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+.menu-row > span {
+  margin-right: auto;
+}
+
+.more-menu .source-toggle {
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+/* --- Paywall and Checks --- */
+.license-overlay,
+.system-checks-modal,
+.onboarding {
+  inset: var(--bar-space) 6px 6px;
+  padding: 14px;
+  background: var(--surface-solid);
+  border: 1px solid var(--accent-line);
+  border-radius: 14px;
+  backdrop-filter: none;
+}
+
+.system-checks-modal {
+  padding: 0;
+  z-index: 1040;
+}
+
+.system-checks-card {
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+
+/* Locked: only what works without a pass. */
+body:has(.license-overlay:not(.hidden)) .needs-pass {
+  display: none;
+}
+
+body:has(.license-overlay:not(.hidden)) .bar-actions {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.system-checks-list {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
+}
+
+.system-checks-card .check-details {
+  color: #a9b6c8;
+}
+
+/* A short window: the list matters more than the introduction. */
+@media (max-height: 420px) {
+  .system-checks-desc {
+    display: none;
+  }
+}
+
+.transcript-panel .chat-messages:not(:has(*))::before {
+  content: "Nothing yet. Press Listen, take a screenshot, or type below.";
+  margin: auto;
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+body:has(.license-overlay:not(.hidden)) .menu-group:last-child {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+#panel-close-btn {
+  margin-right: -6px;
+  color: #cbd5e1;
+}
+
+#panel-close-btn:hover {
+  color: #fff;
+  background: #dc2626;
+}
+
+/* --- Comfortable reading: larger, calmer answers --- */
+#qa-feed .qa-card-header {
+  width: fit-content;
+  max-width: 100%;
+  padding: 3px 8px;
+  border-radius: 8px;
+}
+
+#qa-feed .teleprompter-answer-container {
+  border-color: rgba(227, 231, 238, 0.24);
+}
+
+#qa-feed .identified-question-title {
+  color: var(--text);
+  font-size: 13px;
+  letter-spacing: 0;
+}
+
+/* Full width, but no line too long to follow. */
+#qa-feed :is(.say-quote, .teleprompter-bullet-item, .teleprompter-para) {
+  max-width: 100ch;
+}
+
+#qa-feed .say-quote {
+  color: var(--text);
+  font-size: 13.5px;
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+
+#qa-feed :is(.teleprompter-bullet-item, .teleprompter-para) {
+  color: var(--text);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+#qa-feed .teleprompter-say-card {
+  background: rgba(156, 205, 235, 0.1);
+  border-color: rgba(156, 205, 235, 0.35);
+  box-shadow: none;
+}
+
+#qa-feed :is(.keyword-highlight, .teleprompter-section-header) {
+  color: var(--accent-soft);
+}
+
+#qa-feed .qa-code-block pre,
+#qa-feed .qa-code-block code {
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+#qa-feed .bullet-glow {
+  margin-top: 7px;
+  background: var(--accent-soft);
+  box-shadow: none;
+}
+
+/* Nothing blinks beside text that is being read. */
+#qa-feed .pulse-dot {
+  box-shadow: none;
+  animation: none;
+}
+
+.main-panel .chat-message .message-content {
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.55;
+  text-shadow: none;
+}
+
+.main-panel :is(.card-num, .card-time, .message-time, .filter-pill, .qa-footer, .qa-footer *, .action-pill-btn, .raw-transcript-toggle, .raw-transcript-body, .translate-lang-pill) {
+  color: var(--text-soft);
+}
+
+#qa-feed :is(.card-tag, .card-type-badge, .code-lang-pill, .translate-lang-pill.active),
+.main-panel .filter-pill.active {
+  color: var(--accent-soft);
+}
+
+.main-panel :is(input, textarea)::placeholder {
+  color: var(--text-soft);
+}
+
+.main-panel :is(.mini-copy-btn, .card-tag, .card-type-badge, .card-confidence-badge, .translate-lang-pill, .say-label, .say-badge) {
+  font-size: 11px;
+}

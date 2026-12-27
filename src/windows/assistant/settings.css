@@ -1,0 +1,773 @@
+/* Settings. Same look as the main panel: colours come from layout.css, and the light theme's
+   extras from light.css. Everything is under the panel's id, so it wins over styles.css. */
+
+#settings-panel {
+  --line: rgba(255, 255, 255, 0.12);
+  --field: rgba(255, 255, 255, 0.07);
+
+  container: settings / inline-size;
+  overflow: hidden;
+  color: var(--text);
+  background: var(--panel);
+  color-scheme: dark;
+  border: 1px solid var(--accent-line);
+  backdrop-filter: none;
+  font-size: 12px;
+
+  .hidden {
+    display: none;
+  }
+
+  /* --- Header: pages on the left, Save always in reach on the right --- */
+  .settings-header {
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    padding: 4px 8px 0 12px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .settings-tabs {
+    display: flex;
+    gap: 4px;
+    margin-right: auto;
+  }
+
+  .settings-tab {
+    position: relative;
+    padding: 8px 10px 10px;
+    color: #cbd5e1;
+    font-weight: 600;
+
+    &:hover,
+    &:has(:checked) {
+      color: #fff;
+    }
+
+    &:has(:checked)::after {
+      content: "";
+      position: absolute;
+      inset: auto 10px -1px;
+      border-bottom: 2px solid var(--accent);
+    }
+  }
+
+  /* Out of sight, not display:none: the keyboard still needs them. */
+  :is(.settings-tab, .profile-nav-item) input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  :is(.settings-tab, .profile-nav-item):has(:focus-visible),
+  :is(button, select, input):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+    border-radius: 8px;
+  }
+
+  .settings-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding-bottom: 4px;
+  }
+
+  #settings-dirty-text {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* --- Pages --- */
+  .settings-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 12px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
+  }
+
+  .settings-page {
+    display: none;
+    gap: 12px;
+    max-width: 1080px;
+    margin: 0 auto;
+  }
+
+  &:has(#settings-radio-ai:checked) .page-ai,
+  &:has(#settings-radio-app:checked) .page-app,
+  &:has(#settings-radio-pass:checked) .page-pass {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr));
+    align-items: start;
+  }
+
+  .settings-column,
+  .settings-card,
+  .settings-group,
+  .stt-fields {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .settings-column {
+    gap: 12px;
+  }
+
+  .settings-card {
+    gap: 10px;
+    padding: 12px 14px 14px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+
+    > .settings-input-toggle {
+      align-self: start;
+    }
+  }
+
+  #gemini-settings-group,
+  #openai-compatible-settings-group,
+  #ollama-settings-group,
+  #antigravity-settings-group,
+  #opencode-settings-group,
+  #cli-agent-settings-group {
+    &:not(.hidden) {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+  }
+
+  .settings-group {
+    gap: 5px;
+    align-items: stretch;
+
+    > .settings-input-toggle {
+      align-self: start;
+    }
+  }
+
+  .stt-fields {
+    gap: 6px;
+  }
+
+  /* No service chosen: nothing to fill in. */
+  .settings-group:has(#setting-stt-provider > option[value=""]:checked) .stt-fields {
+    display: none;
+  }
+
+  h3 {
+    margin: 0;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .settings-label {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .settings-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .settings-helper-text,
+  .profile-count {
+    margin: 0;
+    color: var(--text-soft);
+    font-size: 11.5px;
+    line-height: 1.45;
+  }
+
+  .settings-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--text);
+
+    input {
+      width: 15px;
+      height: 15px;
+      margin: 0;
+      accent-color: #38bdf8;
+    }
+  }
+
+  /* --- Fields and buttons --- */
+  .settings-input {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 32px;
+    padding: 6px 10px;
+    color: var(--text);
+    background-color: var(--field);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 8px;
+    backdrop-filter: none;
+    font-family: inherit;
+    font-size: 12.5px;
+
+    &::placeholder {
+      color: #94a3b8;
+    }
+
+    &:hover {
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+
+    &:focus {
+      background-color: rgba(255, 255, 255, 0.1);
+      border-color: var(--accent-soft);
+      box-shadow: 0 0 0 2px rgba(156, 205, 235, 0.25);
+      outline: none;
+    }
+  }
+
+  select.settings-input {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23cbd5e1' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") !important;
+    text-overflow: ellipsis;
+  }
+
+  .settings-input-toggle {
+    flex: none;
+    height: 30px;
+    padding: 0 12px;
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+
+    &:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.15);
+      transform: none;
+    }
+
+    &:disabled {
+      opacity: 0.55;
+    }
+  }
+
+  /* The main action, coloured like Ask on the main screen. */
+  .settings-primary {
+    color: #e0f2fe;
+    background: rgba(14, 165, 233, 0.3);
+    border-color: rgba(56, 189, 248, 0.55);
+
+    &:hover:not(:disabled) {
+      background: rgba(14, 165, 233, 0.45);
+    }
+  }
+
+  .settings-value-chip {
+    color: var(--accent-soft);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .settings-range {
+    width: 100%;
+    margin: 0;
+    accent-color: #38bdf8;
+  }
+
+  /* --- Fallback order --- */
+  .provider-order-list,
+  .settings-shortcuts-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .provider-order-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 5px 4px 8px;
+    background: var(--field);
+    border: 1px solid transparent;
+    border-radius: 8px;
+
+    &.is-active {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    &.is-drag-over {
+      border-color: var(--accent);
+    }
+  }
+
+  .provider-order-left {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .provider-order-grip {
+    color: #94a3b8;
+    letter-spacing: -2px;
+  }
+
+  .provider-order-rank {
+    color: var(--text-soft);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .provider-order-name {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .provider-order-badge {
+    flex: none;
+    color: var(--accent-soft);
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .provider-order-actions {
+    flex: none;
+    display: flex;
+    gap: 3px;
+  }
+
+  .provider-order-btn {
+    min-width: 24px;
+    height: 24px;
+    padding: 0 7px;
+    color: var(--text);
+    background: none;
+    border: 0;
+    border-radius: 6px;
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+
+    &:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    &:disabled {
+      opacity: 0.3;
+    }
+  }
+
+  /* --- Profile: sections on the left, the chosen text gets all the room there is --- */
+  &:has(#settings-radio-profile:checked) .page-profile {
+    display: grid;
+    grid-template: minmax(0, 1fr) / 178px minmax(0, 1fr);
+    height: 100%;
+    max-width: none;
+  }
+
+  .profile-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    overflow: auto;
+    scrollbar-width: none;
+  }
+
+  .profile-nav-item {
+    position: relative;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+
+    small {
+      color: var(--text-soft);
+      font-size: 11px;
+      font-weight: 400;
+    }
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.07);
+    }
+
+    &:has(:checked) {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.12);
+      box-shadow: inset 2px 0 var(--accent);
+    }
+
+    &:has(:focus-visible) {
+      outline-offset: -2px;
+    }
+  }
+
+  .profile-pane {
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .page-profile:has([value="resume"]:checked) [data-section="resume"],
+  .page-profile:has([value="job"]:checked) [data-section="job"],
+  .page-profile:has([value="company"]:checked) [data-section="company"],
+  .page-profile:has([value="projects"]:checked) [data-section="projects"],
+  .page-profile:has([value="answers"]:checked) [data-section="answers"] {
+    display: flex;
+  }
+
+  .profile-pane-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 10px;
+  }
+
+  .profile-editor {
+    flex: 1;
+    min-height: 72px;
+    padding: 10px 12px;
+    font-size: 13px;
+    line-height: 1.55;
+    resize: none;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.35) transparent;
+  }
+
+  /* --- Projects, questions & answers: tiles, one open entry, or all of it as text --- */
+  .entry-pane .profile-pane-head {
+    align-items: center;
+  }
+
+  .entry-pane .profile-pane-head .settings-helper-text {
+    flex: 1 1 120px;
+  }
+
+  .entry-tools {
+    display: flex;
+    gap: 6px;
+    margin-left: auto;
+  }
+
+  .entry-pane:not([data-view="tiles"]) > .entry-tiles,
+  .entry-pane:not([data-view="editor"]) > .entry-editor,
+  .entry-pane:not([data-view="text"]) > .profile-editor,
+  .entry-pane:is([data-view="editor"]) :is(.entry-tools, .entry-foot),
+  .entry-pane[data-view="text"] .entry-add,
+  .entry-tiles:empty,
+  .entry-empty {
+    display: none;
+  }
+
+  .entry-pane[data-view="tiles"] > .entry-tiles:empty + .entry-empty {
+    flex: 1;
+    display: grid;
+    place-content: center;
+    margin: 0;
+    padding: 12px;
+    color: var(--text-soft);
+    border: 1px dashed rgba(255, 255, 255, 0.25);
+    border-radius: 12px;
+    text-align: center;
+  }
+
+  .entry-tiles {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr));
+    grid-auto-rows: max-content;
+    gap: 10px;
+    padding: 2px; /* room for the focus ring */
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.35) transparent;
+  }
+
+  .entry-tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    height: 128px;
+    box-sizing: border-box;
+    padding: 10px 12px 8px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+
+    &:has(.entry-open:focus-visible) {
+      outline: 2px solid var(--accent);
+    }
+
+    h4,
+    p {
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+
+    p {
+      flex: none; /* stretched, a clipped fourth line would show */
+      display: -webkit-box;
+      overflow: hidden;
+      color: var(--text-soft);
+      font-size: 12px;
+      line-height: 17px;
+      white-space: pre-line;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 3;
+    }
+
+    p.entry-missing {
+      color: var(--accent);
+    }
+
+    footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: auto;
+    }
+  }
+
+  .entry-open {
+    display: -webkit-box;
+    overflow: hidden;
+    padding: 0;
+    color: #fff;
+    background: none;
+    border: 0;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 17px;
+    text-align: left;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+
+    &:focus-visible {
+      outline: none; /* drawn around the tile */
+    }
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+    }
+  }
+
+  .entry-edit-hint {
+    color: var(--accent-soft);
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+
+  .entry-delete,
+  .entry-undo {
+    position: relative; /* above the tile's click area */
+    flex: none;
+    padding: 3px 7px;
+    margin-right: -7px;
+    white-space: nowrap;
+    color: var(--text-soft);
+    background: none;
+    border: 0;
+    border-radius: 6px;
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+
+    &:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.15);
+    }
+  }
+
+  .entry-undo {
+    margin: 0;
+    color: var(--accent);
+  }
+
+  .entry-foot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 22px;
+  }
+
+  .entry-editor {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .entry-field {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    textarea {
+      line-height: 1.5;
+      resize: none;
+      scrollbar-width: thin;
+    }
+
+    textarea.entry-title {
+      field-sizing: content;
+      max-height: 84px;
+    }
+  }
+
+  .entry-field-text {
+    flex: 1;
+    min-height: 90px;
+
+    textarea {
+      flex: 1;
+      min-height: 0;
+      padding: 9px 12px;
+      font-size: 13px;
+    }
+  }
+
+  .entry-editor-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+
+  /* --- App and Pass --- */
+  .settings-shortcut-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 5px 0;
+
+    & + & {
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+    }
+  }
+
+  .settings-shortcut-meta,
+  .settings-shortcut-text {
+    display: flex;
+    min-width: 0;
+  }
+
+  .settings-shortcut-meta {
+    align-items: center;
+    gap: 10px;
+  }
+
+  .settings-shortcut-text {
+    flex-direction: column;
+  }
+
+  .settings-shortcut-icon {
+    flex: none;
+    width: 14px;
+    color: var(--accent-soft);
+
+    svg {
+      display: block;
+    }
+  }
+
+  .settings-shortcut-button {
+    font-weight: 600;
+  }
+
+  .settings-shortcut-description,
+  .settings-shortcuts-empty {
+    color: var(--text-soft);
+    font-size: 11.5px;
+    line-height: 1.35;
+  }
+
+  .settings-shortcut-key {
+    flex: none;
+    padding: 2px 6px;
+    color: #cbd5e1;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 5px;
+    font-size: 11px;
+  }
+
+  #pass-status {
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  #pass-computer-id {
+    user-select: text;
+  }
+
+  #pass-result:empty {
+    display: none;
+  }
+
+  /* --- Narrow window --- */
+  @container settings (max-width: 620px) {
+    &:has(#settings-radio-profile:checked) .page-profile {
+      grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+      gap: 8px;
+    }
+
+    .profile-nav {
+      flex-flow: row wrap;
+    }
+
+    .profile-nav-item {
+      padding: 5px 8px;
+
+      &:has(:checked) {
+        box-shadow: inset 0 -2px var(--accent);
+      }
+
+      small {
+        display: none;
+      }
+    }
+
+    .profile-pane-head .settings-helper-text {
+      display: none;
+    }
+
+    .entry-pane[data-view="editor"] .profile-pane-head {
+      display: none;
+    }
+  }
+}
+
+/* The open list of a select is drawn by the system, so it needs solid colours. */
+#settings-panel select.settings-input option {
+  color: #e3e7ee;
+  background-color: #141820;
+}

@@ -1,0 +1,127 @@
+{
+  "name": "sidenote",
+  "version": "1.0.0",
+  "description": "InterviewNote",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "node scripts/run-electron.js",
+    "start:silent": "node scripts/run-electron.js --silent",
+    "start:hidden": "node scripts/run-electron.js --start-hidden",
+    "dev": "node scripts/run-electron.js --enable-logging",
+    "pretest": "node scripts/build-preload.js",
+    "test": "node --test test/*.test.js",
+    "build": "node scripts/run-build.js",
+    "build:win": "node scripts/run-build.js --win portable",
+    "build:installer": "node scripts/run-build.js --win nsis",
+    "build:store": "node scripts/run-build.js --license=public --win=appx",
+    "build:mac": "node scripts/run-build.js --mac",
+    "build:mac:all": "node scripts/run-build.js --mac dmg --x64 --arm64 --publish never",
+    "build:linux": "node scripts/run-build.js --linux",
+    "build:public": "node scripts/run-build.js --license=public",
+    "build:win:public": "node scripts/run-build.js --license=public --win portable",
+    "build:mac:public": "node scripts/run-build.js --license=public --mac",
+    "build:linux:public": "node scripts/run-build.js --license=public --linux",
+    "build:internal": "node scripts/run-build.js --license=internal"
+  },
+  "dependencies": {
+    "@google/generative-ai": "^0.24.1",
+    "dotenv": "^16.3.1",
+    "qrcode": "^1.5.4",
+    "regenerator-runtime": "^0.13.11",
+    "screenshot-desktop": "^1.15.0",
+    "tesseract.js": "^6.0.1",
+    "ws": "^8.19.0"
+  },
+  "devDependencies": {
+    "@electron/fuses": "^1.8.0",
+    "electron": "^43.10.1",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.25.6"
+  },
+  "build": {
+    "appId": "com.interviewnote.desktop",
+    "afterPack": "scripts/harden-electron.js",
+    "appxManifestCreated": "scripts/store-manifest.js",
+    "productName": "InterviewNote",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "package.json",
+      "node_modules/**/*",
+      "!node_modules/.cache/**/*",
+      "!node_modules/**/*.{md,map,txt,ts}",
+      "!node_modules/**/{test,tests,docs,example,examples}/**/*",
+      "!.git/**/*",
+      "!dist/**/*"
+    ],
+    "asarUnpack": [
+      "node_modules/screenshot-desktop/**/*",
+      "node_modules/tesseract.js/**/*",
+      "node_modules/tesseract.js-core/**/*",
+      "node_modules/regenerator-runtime/**/*"
+    ],
+    "mac": {
+      "category": "public.app-category.productivity",
+      "icon": "assets/icon.png",
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false,
+      "minimumSystemVersion": "12.0",
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "InterviewNote uses the microphone for live transcription.",
+        "NSAudioCaptureUsageDescription": "InterviewNote listens to computer audio when you turn on Host transcription.",
+        "NSScreenCaptureDescription": "InterviewNote captures the screen when you ask it to analyse what is shown."
+      }
+    },
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.ico",
+      "requestedExecutionLevel": "asInvoker",
+      "verifyUpdateCodeSignature": false,
+      "legalTrademarks": "InterviewNote",
+      "fileAssociations": [],
+      "signtoolOptions": {
+        "publisherName": "InterviewNote",
+        "signingHashAlgorithms": [
+          "sha256"
+        ]
+      }
+    },
+    "portable": {
+      "artifactName": "InterviewNote.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "InterviewNote",
+      "artifactName": "InterviewNote-Setup.exe"
+    },
+    "appx": {
+      "applicationId": "InterviewNote",
+      "identityName": "InterviewNote.InterviewNote",
+      "publisher": "CN=2A02CA71-B8CC-4EB0-B4D5-4E8A5F99D02B",
+      "publisherDisplayName": "InterviewNote",
+      "backgroundColor": "transparent",
+      "artifactName": "InterviewNote-Store.appx"
+    },
+    "linux": {
+      "target": "AppImage",
+      "icon": "assets/icon.png"
+    }
+  },
+  "author": "InterviewNote",
+  "license": "MIT"
+}

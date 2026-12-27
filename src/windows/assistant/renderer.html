@@ -1,0 +1,2385 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'none'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>InterviewNote</title>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="../qa-history/styles.css" />
+    <link rel="stylesheet" href="layout.css" />
+    <link rel="stylesheet" href="settings.css" />
+    <link rel="stylesheet" href="onboarding.css" />
+    <link rel="stylesheet" href="screenshots.css" />
+    <link rel="stylesheet" href="paywall.css" />
+    <link rel="stylesheet" href="tools.css" />
+    <link rel="stylesheet" href="light.css" />
+    <script src="tauri-bridge.js"></script>
+  </head>
+  <body class="theme-dark">
+    <div id="app" class="glass-container">
+      <!-- Stealth Window Edge Resize Handles (Pointer-default & zero DWM margins) -->
+      <div
+        class="window-resize-handle resize-handle-e"
+        data-resize-handle="e"
+        aria-hidden="true"
+      ></div>
+      <div
+        class="window-resize-handle resize-handle-w"
+        data-resize-handle="w"
+        aria-hidden="true"
+      ></div>
+      <div
+        class="window-resize-handle resize-handle-s"
+        data-resize-handle="s"
+        aria-hidden="true"
+      ></div>
+      <div
+        class="window-resize-handle resize-handle-se"
+        data-resize-handle="se"
+        aria-hidden="true"
+      ></div>
+      <div
+        class="window-resize-handle resize-handle-sw"
+        data-resize-handle="sw"
+        aria-hidden="true"
+      ></div>
+      <!-- Slim control bar -->
+      <header class="drag-handle control-bar" id="control-bar">
+        <span class="bar-status" role="group" aria-label="Session">
+          <span class="status-dot"></span>
+          <span class="timer">00:00</span>
+        </span>
+        <div class="bar-actions">
+          <button
+            id="transcription-toggle"
+            class="bar-btn transcription-btn"
+            type="button"
+            aria-pressed="false"
+          >
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3 10v4" />
+              <path d="M7 7v10" />
+              <path d="M11 4v16" />
+              <path d="M15 7v10" />
+              <path d="M19 10v4" />
+            </svg>
+            <span class="when-off">Listen</span>
+            <span class="when-connecting">Connecting</span>
+            <span class="when-on">Pause</span>
+          </button>
+          <button
+            id="screenshot-btn"
+            class="bar-btn"
+            type="button"
+            data-tooltip="Capture the screen and answer (Alt+Shift+S)"
+          >
+            <span>Screenshot</span>
+            <span
+              id="screenshot-count"
+              class="screenshot-count"
+              aria-label="Screenshots taken"
+              >0</span
+            >
+            <kbd>Alt+⇧+S</kbd>
+          </button>
+          <button
+            id="analyze-btn"
+            class="bar-btn"
+            type="button"
+            data-tooltip="Answer from the conversation and screenshots (Alt+Shift+A)"
+          >
+            <span>Ask AI</span>
+            <kbd>Alt+⇧+A</kbd>
+          </button>
+        </div>
+        <button
+          id="hide-btn"
+          class="bar-btn"
+          type="button"
+          data-tooltip="Hide everything. Alt+Shift+V brings it back"
+        >
+          <span>Hide</span>
+          <kbd>Alt+⇧+V</kbd>
+        </button>
+        <button
+          id="qa-window-pill"
+          class="bar-btn bar-icon-btn"
+          type="button"
+          aria-expanded="true"
+          aria-controls="main-panel"
+          aria-label="Show or fold the panel"
+          data-tooltip="Fold or show the panel (Alt+Shift+Q)"
+        >
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <polyline points="18 15 12 9 6 15" />
+          </svg>
+        </button>
+        <button
+          id="more-btn"
+          class="bar-btn bar-icon-btn"
+          type="button"
+          aria-expanded="false"
+          aria-controls="more-menu"
+          aria-label="More controls"
+          data-tooltip="More controls"
+        >
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="5" cy="12" r="1" />
+            <circle cx="12" cy="12" r="1" />
+            <circle cx="19" cy="12" r="1" />
+          </svg>
+        </button>
+      </header>
+
+      <main id="main-panel" class="main-panel">
+        <div class="panel-tabs">
+          <div class="tablist" role="tablist" aria-label="Panel">
+            <button
+              id="tab-answers"
+              class="tab"
+              type="button"
+              role="tab"
+              aria-selected="true"
+            >
+              Answers
+            </button>
+            <button
+              id="tab-transcript"
+              class="tab"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              tabindex="-1"
+            >
+              Transcript
+            </button>
+            <button
+              id="tab-screenshots"
+              class="tab"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              tabindex="-1"
+            >
+              Screenshots
+            </button>
+            <button
+              id="tab-review"
+              class="tab"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              tabindex="-1"
+            >
+              Review
+            </button>
+          </div>
+          <span id="mode-badge" class="mode-badge" role="status"></span>
+          <span
+            id="license-badge"
+            class="license-badge hidden"
+            role="status"
+          ></span>
+          <button
+            type="button"
+            id="license-open-btn"
+            class="license-open-btn hidden"
+          >
+            Buy / enter code
+          </button>
+          <button
+            id="chat-cancel-btn"
+            class="chat-cancel-btn hidden"
+            type="button"
+            data-tooltip="Cancel active AI request"
+          >
+            Stop
+          </button>
+          <button
+            id="panel-close-btn"
+            class="bar-btn bar-icon-btn"
+            type="button"
+            aria-label="Close InterviewNote"
+            data-tooltip="Close InterviewNote"
+          >
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Styles for these two, the answer controls and Review: tools.css -->
+      
+        <div id="now-strip" class="now-strip" hidden>
+          <div>
+            <div id="now-question"></div>
+            <div id="now-say"></div>
+          </div>
+          <button type="button" id="now-copy" class="settings-like">Copy</button>
+        </div>
+
+        <!-- Answers: ../qa-history/renderer.js -->
+        <section
+          id="panel-answers"
+          class="qa-container"
+          role="tabpanel"
+          aria-labelledby="tab-answers"
+        >
+          <div class="qa-toolbar">
+            <div class="search-row">
+              <div class="search-box">
+                <svg
+                  class="search-icon"
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input
+                  type="text"
+                  id="search-input"
+                  aria-label="Search answers"
+                  placeholder="Search questions, solutions, or code..."
+                  autocomplete="off"
+                />
+                <button
+                  id="search-clear-btn"
+                  type="button"
+                  aria-label="Clear search"
+                  class="search-clear-btn hidden"
+                >
+                  &times;
+                </button>
+              </div>
+              <button
+                id="export-btn"
+                class="titlebar-btn"
+                data-tooltip="Export Q&A Session to Markdown (.md)"
+                aria-label="Export answers"
+              >
+                <svg
+                  width="12"
+                  height="12"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg></button
+              ><button
+                id="redo-btn"
+                class="titlebar-btn hidden"
+                data-tooltip="Recall Removed Questions (Undo/Redo)"
+                aria-label="Recall removed questions"
+              >
+                <svg
+                  width="12"
+                  height="12"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                >
+                  <path
+                    d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"
+                  />
+                </svg></button
+              ><button
+                id="qa-clear-btn"
+                class="titlebar-btn"
+                data-tooltip="Remove All (Can recall anytime)"
+                aria-label="Remove all answers"
+              >
+                <svg
+                  width="12"
+                  height="12"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                >
+                  <path
+                    d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
+                  />
+                </svg>
+              </button>
+            </div>
+            <div class="filter-group">
+              <button class="filter-pill active" data-filter="all">
+                All (<span id="count-all">0</span>)
+              </button>
+              <button class="filter-pill" data-filter="code">
+                Code & OA (<span id="count-code">0</span>)
+              </button>
+              <button class="filter-pill" data-filter="voice">
+                Interviewer Qs (<span id="count-voice">0</span>)
+              </button>
+              <button
+                id="view-mode-btn"
+                class="filter-pill view-mode-pill active"
+                data-tooltip="Currently in Flashcard Mode (High-speed glance reading). Click for Full Teleprompter."
+              >
+                📋 Full Teleprompter
+              </button>
+            </div>
+          </div>
+
+          <!-- Recall Toast Notification -->
+          <div id="recall-toast" class="recall-toast hidden">
+            <span id="recall-toast-msg">Cleared history</span>
+            <button id="recall-toast-btn" class="action-pill-btn recall-btn">
+              Recall Questions ↺
+            </button>
+          </div>
+
+          <!-- Main Q&A List -->
+          <div id="qa-feed" class="qa-feed flashcard-mode">
+            <!-- Empty State -->
+            <div id="empty-state" class="empty-state">
+              <div class="empty-icon">
+                <svg
+                  width="40"
+                  height="40"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                >
+                  <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                  <line x1="8" y1="21" x2="16" y2="21"></line>
+                  <line x1="12" y1="17" x2="12" y2="21"></line>
+                </svg>
+              </div>
+              <h3>No Questions Answered Yet</h3>
+              <p>
+                When the interviewer speaks or you press Ask AI, complete
+                questions, speakable explanations, and code solutions will
+                automatically populate here in real time.
+              </p>
+            </div>
+          </div>
+
+          <!-- Quick Ask Composer -->
+          <div class="qa-ask-bar" id="qa-ask-bar">
+            <textarea
+              id="qa-ask-input"
+              class="qa-ask-input"
+              rows="1"
+              placeholder="Ask a question or follow-up..."
+              aria-label="Ask a question"
+            ></textarea>
+            <button id="qa-ask-send" class="qa-ask-send" type="button">
+              Ask
+            </button>
+          </div>
+
+          <!-- Footer Stats -->
+          <footer class="qa-footer">
+            <div class="footer-left">
+              <span class="status-indicator"></span>
+              <span id="sync-status">Live Sync Active</span>
+            </div>
+            <div class="footer-right">
+              <span id="stats-summary">0 Q&A pairs recorded</span>
+            </div>
+          </footer>
+        </section>
+
+        <section
+          id="panel-transcript"
+          class="transcript-panel"
+          role="tabpanel"
+          aria-labelledby="tab-transcript"
+          hidden
+        >
+          <div id="transcription-monitor" class="transcription-monitor hidden">
+            <div class="monitor-header">
+              <span class="monitor-title">Transcription Monitor</span>
+              <span id="monitor-master-state" class="monitor-master-state"
+                >Idle</span
+              >
+            </div>
+            <div class="monitor-source-grid">
+              <div class="monitor-source-row">
+                <span class="monitor-source-label">Host</span>
+                <span
+                  id="monitor-status-system"
+                  class="monitor-status-badge off"
+                  >Off</span
+                >
+                <span id="monitor-live-system" class="monitor-live-text"
+                  >No transcript yet</span
+                >
+              </div>
+              <div class="monitor-source-row">
+                <span class="monitor-source-label">Mic</span>
+                <span id="monitor-status-mic" class="monitor-status-badge off"
+                  >Off</span
+                >
+                <span id="monitor-live-mic" class="monitor-live-text"
+                  >No transcript yet</span
+                >
+              </div>
+            </div>
+            <div id="monitor-log-list" class="monitor-log-list"></div>
+          </div>
+
+          <!-- Chat Interface -->
+          <div id="chat-container" class="chat-container">
+            <div class="chat-header">
+              <span class="chat-title">Workspace</span>
+            </div>
+            <div id="chat-messages" class="chat-messages">
+              <!-- Messages will be added here dynamically -->
+            </div>
+            <div id="chat-composer" class="chat-composer">
+              <textarea
+                id="chat-manual-input"
+                class="chat-manual-input"
+                rows="1"
+                placeholder="Ask a question (/btw for parallel quick answer)..."
+                aria-label="Manual question input"
+              ></textarea>
+              <button
+                id="chat-autoscroll-toggle"
+                class="chat-autoscroll-toggle"
+                type="button"
+                aria-pressed="true"
+                data-tooltip="Toggle auto-scroll"
+              >
+                &#x21E9;
+              </button>
+
+              <button
+                id="chat-use-screen-toggle"
+                class="chat-autoscroll-toggle chat-use-screen-toggle off"
+                type="button"
+                aria-pressed="false"
+                data-tooltip="Use Screen: capture a fresh screenshot and answer with it"
+              >
+                Use Screen
+              </button>
+              <button
+                id="chat-manual-send"
+                class="chat-manual-send"
+                type="button"
+              >
+                Ask
+              </button>
+            </div>
+            <div
+              id="chat-resize-handle"
+              class="chat-resize-handle"
+              aria-hidden="true"
+            ></div>
+          </div>
+        </section>
+
+        <!-- Screenshots: styles in screenshots.css -->
+        <section
+          id="panel-screenshots"
+          class="shots-panel"
+          role="tabpanel"
+          aria-labelledby="tab-screenshots"
+          hidden
+        >
+          <div id="shots-list" class="shots-list">
+            <p class="shots-head">
+              <span id="shots-summary" role="status"></span
+              ><span>Kept until you close the app</span>
+            </p>
+            <div id="shots-grid" class="shots-grid"></div>
+          </div>
+          <div id="shots-empty" class="shots-empty">
+            <h3>No screenshots yet</h3>
+            <p>
+              Press Screenshot in the bar. Each one is kept here, so you can
+              look at it again or add it to a question.
+            </p>
+          </div>
+          <div id="shot-viewer" class="shot-viewer">
+            <div class="shot-tools">
+              <button type="button" id="shot-back">Back</button>
+              <button
+                type="button"
+                id="shot-newer"
+                aria-label="Newer screenshot"
+              >
+                ‹
+              </button>
+              <button
+                type="button"
+                id="shot-older"
+                aria-label="Older screenshot"
+              >
+                ›
+              </button>
+              <span id="shot-time"></span>
+              <label class="shot-check"
+                ><input type="checkbox" id="shot-use" />In prompt</label
+              >
+              <button type="button" id="shot-delete">Delete</button>
+            </div>
+            <button
+              type="button"
+              id="shot-zoom"
+              class="shot-zoom"
+              aria-label="Zoom in or out"
+            >
+              <img id="shot-image" alt="" />
+            </button>
+          </div>
+          <div id="shots-ask-bar" class="shots-ask-bar" hidden>
+            <input
+              type="text"
+              id="shots-input"
+              aria-label="Question about the screenshots in the prompt"
+              autocomplete="off"
+            />
+            <button type="button" id="shots-send">Ask</button>
+          </div>
+        </section>
+        <!-- Review: renderer/features/review/review-panel.js -->
+        <section
+          id="panel-review"
+          class="review-panel"
+          role="tabpanel"
+          aria-labelledby="tab-review"
+          hidden
+        >
+          <div class="review-body">
+            <div class="review-card">
+              <div class="review-head">
+                <h3>How it went</h3>
+                <select id="session-picker" aria-label="Session"></select>
+                <button
+                  type="button"
+                  id="session-delete"
+                  class="settings-like"
+                  hidden
+                >
+                  Delete
+                </button>
+              </div>
+              <p id="report-empty">
+                Nothing yet. Press Listen or ask a question. Earlier sessions
+                are kept only if you turn that on in Settings &gt; App.
+              </p>
+              <dl id="report-stats"></dl>
+              <details>
+                <summary>Questions, by time</summary>
+                <ol id="report-timeline"></ol>
+              </details>
+              <details>
+                <summary>Transcript</summary>
+                <pre id="report-transcript"></pre>
+              </details>
+              <div id="review-ai" class="review-buttons">
+                <button type="button" data-kind="plan">AI: Study plan</button>
+                <button type="button" data-kind="cheatsheet">
+                  AI: Cheat sheet
+                </button>
+                <button type="button" data-kind="email">
+                  AI: Follow-up email
+                </button>
+              </div>
+              <p>
+                The numbers are worked out on this computer. A button marked AI
+                sends the session to your AI provider once.
+              </p>
+            </div>
+
+            <div class="review-card">
+              <div class="review-head">
+                <h3>Practice</h3>
+                <span id="practice-due" role="status"></span>
+                <button type="button" id="practice-start" class="settings-like">
+                  Start practice
+                </button>
+              </div>
+              <div id="drill" class="review-card" hidden>
+                <div id="drill-question"></div>
+                <label for="drill-answer">Your answer</label>
+                <textarea id="drill-answer" rows="4"></textarea>
+                <div class="review-buttons">
+                  <button type="button" id="drill-heard">
+                    Use what I said
+                  </button>
+                  <button type="button" id="drill-hint">Hint</button>
+                  <button type="button" id="drill-check">
+                    Compare with ideal
+                  </button>
+                  <button type="button" data-practice-kind="ideal">
+                    AI: Write ideal answer
+                  </button>
+                  <button type="button" data-practice-kind="score">
+                    AI: Score me
+                  </button>
+                </div>
+                <p id="drill-result" role="status"></p>
+                <details id="drill-ideal" open hidden>
+                  <summary>Ideal answer</summary>
+                  <div id="drill-ideal-body" class="qa-container-text"></div>
+                </details>
+                <div
+                  class="review-buttons"
+                  role="group"
+                  aria-label="How well did you know it?"
+                >
+                  <button type="button" data-grade="again">Again</button>
+                  <button type="button" data-grade="hard">Hard</button>
+                  <button type="button" data-grade="good">Good</button>
+                  <button type="button" data-grade="easy">Easy</button>
+                  <button type="button" id="drill-stop">Stop</button>
+                </div>
+              </div>
+              <form id="practice-form">
+                <label for="practice-new">Add a question</label>
+                <input
+                  id="practice-new"
+                  name="question"
+                  maxlength="1000"
+                  required
+                  autocomplete="off"
+                />
+                <button type="submit" class="settings-like">Add</button>
+              </form>
+              <details>
+                <summary>All questions</summary>
+                <ul id="practice-list"></ul>
+              </details>
+            </div>
+
+            <div id="review-output" class="review-card wide" hidden>
+              <div class="review-head">
+                <h3>From the AI</h3>
+                <button type="button" id="review-copy" class="settings-like">
+                  Copy
+                </button>
+                <button type="button" id="review-close" class="settings-like">
+                  Close
+                </button>
+              </div>
+              <div id="review-output-body"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Hidden status text for feedback -->
+      <div id="status-text" class="status-text" style="display: none">
+        Ready
+      </div>
+
+      <!-- Expandable Results Panel (Legacy - now using chat) -->
+      <div id="results-panel" class="results-panel hidden">
+        <div class="results-header">
+          <div class="results-title">
+            <span class="ai-response-icon">&#x2728;</span>
+            <span>AI Response</span>
+          </div>
+          <div class="results-actions">
+            <button id="close-results" class="close-btn">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+              >
+                <path
+                  d="M18.3 5.71a1 1 0 0 0-1.41 0L12 10.59 7.11 5.7a1 1 0 1 0-1.42 1.42L10.59 12l-4.9 4.89a1 1 0 0 0 1.42 1.42L12 13.41l4.89 4.9a1 1 0 0 0 1.42-1.42L13.41 12l4.9-4.89a1 1 0 0 0 0-1.4Z"
+                />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="results-content">
+          <div id="result-text" class="result-text"></div>
+        </div>
+      </div>
+
+      <!-- Settings Panel: styles in settings.css -->
+      <section
+        id="settings-panel"
+        class="settings-panel hidden"
+        aria-label="Settings"
+      >
+        <header class="settings-header">
+          <!-- Radio buttons, so switching needs no script and the arrow keys work. -->
+          <div
+            class="settings-tabs"
+            role="radiogroup"
+            aria-label="Settings page"
+          >
+            <label class="settings-tab"
+              ><input
+                type="radio"
+                name="settings-active-tab"
+                id="settings-radio-ai"
+                checked
+              />AI Models</label
+            >
+            <label class="settings-tab"
+              ><input
+                type="radio"
+                name="settings-active-tab"
+                id="settings-radio-profile"
+              />Profile</label
+            >
+            <label class="settings-tab"
+              ><input
+                type="radio"
+                name="settings-active-tab"
+                id="settings-radio-app"
+              />App</label
+            >
+            <label id="settings-pass-tab" class="settings-tab hidden"
+              ><input
+                type="radio"
+                name="settings-active-tab"
+                id="settings-radio-pass"
+              />Pass</label
+            >
+          </div>
+          <div class="settings-actions">
+            <span id="settings-dirty-text" role="status"></span>
+            <button
+              type="button"
+              id="discard-settings-btn"
+              class="settings-input-toggle hidden"
+            >
+              Discard
+            </button>
+            <button
+              type="button"
+              id="save-settings-btn"
+              class="settings-input-toggle settings-primary"
+            >
+              Save Settings
+            </button>
+            <button
+              type="button"
+              id="close-settings"
+              class="bar-btn bar-icon-btn"
+              aria-label="Close settings"
+            >
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </button>
+          </div>
+        </header>
+
+        <div class="settings-body">
+          <!-- AI Models -->
+          <div class="settings-page page-ai">
+            <div class="settings-column">
+              <div class="settings-card">
+                <h3>AI provider</h3>
+                <div class="settings-group">
+                  <label class="settings-label" for="setting-ai-provider"
+                    >Use</label
+                  >
+                  <select id="setting-ai-provider" class="settings-input">
+                    <option value="auto">
+                      Auto (fastest working Antigravity / OpenCode model)
+                    </option>
+                    <option value="antigravity">
+                      Antigravity (agy CLI - No API key needed)
+                    </option>
+                    <option value="openai-compatible">
+                      OpenAI-Compatible (Groq / OpenRouter / Custom)
+                    </option>
+                    <option value="gemini">Gemini (API Key)</option>
+                    <option value="opencode">
+                      OpenCode (opencode CLI - Free models)
+                    </option>
+                    <option value="ollama">Ollama (Local)</option>
+                    <option value="codex">OpenAI Codex CLI</option>
+                    <option value="claude-code">Claude Code CLI</option>
+                  </select>
+                </div>
+                <div id="gemini-settings-group">
+                  <div class="settings-group">
+                    <label class="settings-label" for="setting-gemini-key"
+                      >Gemini API Key(s)</label
+                    >
+                    <div class="settings-input-row">
+                      <input
+                        type="password"
+                        id="setting-gemini-key"
+                        class="settings-input"
+                        placeholder="Enter Gemini API key(s), comma-separated..."
+                      />
+                      <button
+                        type="button"
+                        id="toggle-gemini-key-visibility"
+                        class="settings-input-toggle"
+                        aria-label="Show Gemini API key"
+                        aria-pressed="false"
+                      >
+                        Show
+                      </button>
+                    </div>
+                    <div class="settings-helper-text">
+                      Multiple Gemini keys are supported as comma-separated
+                      values.
+                    </div>
+                  </div>
+                  <div class="settings-group">
+                    <label class="settings-label" for="setting-gemini-model"
+                      >Gemini Model</label
+                    >
+                    <select
+                      id="setting-gemini-model"
+                      class="settings-input"
+                    ></select>
+                  </div>
+                </div>
+                <div id="openai-compatible-settings-group" class="hidden">
+                  <div class="settings-group">
+                    <label
+                      class="settings-label"
+                      for="setting-openai-compat-base-url"
+                      >Base URL</label
+                    >
+                    <input
+                      type="text"
+                      id="setting-openai-compat-base-url"
+                      class="settings-input"
+                      placeholder="https://api.groq.com/openai/v1"
+                    />
+                    <div class="settings-helper-text">
+                      e.g. https://api.groq.com/openai/v1,
+                      https://openrouter.ai/api/v1, or https://api.openai.com/v1
+                    </div>
+                  </div>
+                  <div class="settings-group">
+                    <label
+                      class="settings-label"
+                      for="setting-openai-compat-key"
+                      >API Key</label
+                    >
+                    <div class="settings-input-row">
+                      <input
+                        type="password"
+                        id="setting-openai-compat-key"
+                        class="settings-input"
+                        placeholder="Enter API key (optional for local servers)..."
+                      />
+                      <button
+                        type="button"
+                        id="toggle-openai-compat-key-visibility"
+                        class="settings-input-toggle"
+                        aria-label="Show OpenAI-Compatible API key"
+                        aria-pressed="false"
+                      >
+                        Show
+                      </button>
+                    </div>
+                  </div>
+                  <div class="settings-group">
+                    <label
+                      class="settings-label"
+                      for="setting-openai-compat-model"
+                      >Model Name</label
+                    >
+                    <input
+                      type="text"
+                      id="setting-openai-compat-model"
+                      class="settings-input"
+                      placeholder="llama-3.3-70b-versatile"
+                    />
+                    <div class="settings-helper-text">
+                      Exact model ID for the endpoint (e.g.
+                      llama-3.3-70b-versatile, gpt-4o-mini).
+                    </div>
+                  </div>
+                </div>
+                <div id="ollama-settings-group" class="hidden">
+                  <div class="settings-group">
+                    <label class="settings-label" for="setting-ollama-base-url"
+                      >Ollama Server URL</label
+                    >
+                    <input
+                      type="text"
+                      id="setting-ollama-base-url"
+                      class="settings-input"
+                      placeholder="http://localhost:11434"
+                    />
+                    <div class="settings-helper-text">
+                      URL of your running Ollama instance.
+                    </div>
+                  </div>
+                  <div class="settings-group">
+                    <label class="settings-label" for="setting-ollama-model"
+                      >Ollama Model</label
+                    >
+                    <div class="settings-input-row">
+                      <input
+                        type="text"
+                        id="setting-ollama-model"
+                        class="settings-input"
+                        placeholder="llama3.2"
+                      />
+                      <button
+                        type="button"
+                        id="fetch-ollama-models"
+                        class="settings-input-toggle"
+                        aria-label="Fetch available Ollama models"
+                      >
+                        Fetch
+                      </button>
+                    </div>
+                    <div class="settings-helper-text">
+                      Enter a model name or click Fetch to list installed
+                      models.
+                    </div>
+                    <select
+                      id="setting-ollama-model-select"
+                      class="settings-input hidden"
+                    ></select>
+                  </div>
+                </div>
+                <div id="antigravity-settings-group" class="hidden">
+                  <div class="settings-group">
+                    <label
+                      class="settings-label"
+                      for="setting-antigravity-model"
+                      >Antigravity Model</label
+                    >
+                    <div class="settings-input-row">
+                      <select
+                        id="setting-antigravity-model"
+                        class="settings-input"
+                      ></select>
+                      <button
+                        type="button"
+                        id="refresh-antigravity-models"
+                        class="settings-input-toggle"
+                        aria-label="Refresh available Antigravity models"
+                      >
+                        Refresh
+                      </button>
+                    </div>
+                    <div class="settings-helper-text">
+                      Low thinking is the fastest. For harder questions pick a
+                      Medium, High or XHigh model here and use Antigravity as
+                      the provider (Auto always uses low thinking).
+                    </div>
+                  </div>
+                  <div class="settings-group">
+                    <div
+                      id="antigravity-install-status"
+                      class="settings-helper-text"
+                    >
+                      Checking for Antigravity CLI (agy)...
+                    </div>
+                    <button
+                      type="button"
+                      id="install-antigravity-cli"
+                      class="settings-input-toggle hidden"
+                    >
+                      Install Antigravity CLI
+                    </button>
+                  </div>
+                </div>
+                <div id="opencode-settings-group" class="hidden">
+                  <div class="settings-group">
+                    <label class="settings-label" for="setting-opencode-model"
+                      >OpenCode Model</label
+                    >
+                    <div class="settings-input-row">
+                      <select
+                        id="setting-opencode-model"
+                        class="settings-input"
+                      ></select>
+                      <button
+                        type="button"
+                        id="sync-opencode-models"
+                        class="settings-input-toggle"
+                        aria-label="Sync OpenCode CLI and models"
+                      >
+                        Sync
+                      </button>
+                    </div>
+                    <div class="settings-helper-text settings-label-row">
+                      <span
+                        >Free OpenCode models are auto-detected and
+                        prioritized.</span
+                      >
+                      <label class="settings-check">
+                        <input
+                          type="checkbox"
+                          id="opencode-free-only-toggle"
+                          checked
+                        />
+                        <span>Free only</span>
+                      </label>
+                    </div>
+                  </div>
+                  <div class="settings-group">
+                    <label
+                      class="settings-label"
+                      for="setting-opencode-thinking"
+                      >OpenCode Thinking</label
+                    >
+                    <select
+                      id="setting-opencode-thinking"
+                      class="settings-input"
+                    >
+                      <option value="low">Low (fastest)</option>
+                      <option value="medium">Medium</option>
+                      <option value="high">
+                        High (hard questions, slower)
+                      </option>
+                    </select>
+                    <div class="settings-helper-text">
+                      Used when OpenCode is the provider; Auto always uses low
+                      thinking. Models without thinking levels ignore this.
+                    </div>
+                  </div>
+                  <div class="settings-group">
+                    <div
+                      id="opencode-setup-status"
+                      class="settings-helper-text"
+                    >
+                      OpenCode CLI is checked and configured automatically.
+                    </div>
+                  </div>
+                </div>
+                <div id="cli-agent-settings-group" class="hidden">
+                  <div class="settings-group">
+                    <label class="settings-label" for="setting-cli-agent-type"
+                      >CLI Agent Mode</label
+                    >
+                    <select id="setting-cli-agent-type" class="settings-input">
+                      <option value="codex">OpenAI Codex (codex)</option>
+                      <option value="claude-code">Claude Code (claude)</option>
+                      <option value="custom">Custom CLI Command</option>
+                    </select>
+                    <div class="settings-helper-text">
+                      Uses the coding agent CLI installed on this machine.
+                    </div>
+                  </div>
+                  <div
+                    class="settings-group hidden"
+                    id="cli-agent-custom-group"
+                  >
+                    <label class="settings-label" for="setting-cli-agent-cmd"
+                      >Custom Command</label
+                    >
+                    <input
+                      type="text"
+                      id="setting-cli-agent-cmd"
+                      class="settings-input"
+                      placeholder="e.g. my-cli --prompt"
+                    />
+                    <div class="settings-helper-text">
+                      Custom executable name or full path in PATH.
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="settings-card">
+                <h3>Answers</h3>
+                <div class="settings-group">
+                  <label
+                    class="settings-label"
+                    for="setting-programming-language"
+                    >Programming Language</label
+                  >
+                  <input
+                    type="text"
+                    id="setting-programming-language"
+                    class="settings-input"
+                    list="programming-language-suggestions"
+                    placeholder="Python, Ruby, Swift..."
+                    aria-describedby="programming-language-help"
+                    autocomplete="off"
+                    autocorrect="off"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    maxlength="40"
+                    required
+                    pattern="\s*[\p{L}\p{N}][\p{L}\p{M}\p{N} +#.\/\-]*"
+                    title="Letters, numbers, spaces and + # . / - only"
+                  />
+                  <datalist id="programming-language-suggestions"></datalist>
+                  <div
+                    class="settings-helper-text"
+                    id="programming-language-help"
+                  >
+                    Pick a suggestion or type any language. Answers use it
+                    unless the question asks for another one.
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="settings-column">
+              <div class="settings-card">
+                <h3>Fallback order</h3>
+                <p class="settings-helper-text">
+                  If your provider fails, the next one takes over. Drag a row or
+                  use the arrows.
+                </p>
+                <div
+                  id="ai-provider-order-list"
+                  class="provider-order-list"
+                  aria-label="AI provider priority order"
+                ></div>
+              </div>
+              <div class="settings-card" data-instant>
+                <h3>Speech</h3>
+                <div class="settings-field">
+                  <label class="settings-label" for="setting-stt-language"
+                    >Language spoken</label
+                  >
+                  <select
+                    id="setting-stt-language"
+                    class="settings-input"
+                    data-pref="sttLanguage"
+                  ></select>
+                </div>
+                <div class="settings-field">
+                  <label class="settings-label" for="setting-stt-vocabulary"
+                    >Names and terms, one per line</label
+                  >
+                  <textarea
+                    id="setting-stt-vocabulary"
+                    class="settings-input"
+                    rows="4"
+                    maxlength="20000"
+                    spellcheck="false"
+                    aria-describedby="vocabulary-help"
+                    data-pref="sttVocabulary"
+                  ></textarea>
+                  <p id="vocabulary-help" class="settings-helper-text">
+                    "Kubernetes" fixes the spelling. "cube nettys = Kubernetes"
+                    replaces what was heard. Saved at once; a new language is
+                    used the next time you press Listen.
+                  </p>
+                </div>
+              </div>
+              <div class="settings-card">
+                <h3>Backup speech-to-text</h3>
+                <div class="settings-group">
+                  <label class="settings-label" for="setting-stt-provider"
+                    >Service</label
+                  >
+                  <select id="setting-stt-provider" class="settings-input">
+                    <option value="">None</option>
+                    <option value="assemblyai">AssemblyAI</option>
+                    <option value="deepgram">Deepgram</option>
+                    <option value="gladia">Gladia</option>
+                    <option value="speechmatics">Speechmatics</option>
+                    <option value="openai">Groq / any OpenAI-compatible</option>
+                  </select>
+                  <div class="stt-fields">
+                    <div class="settings-input-row">
+                      <input
+                        type="password"
+                        id="setting-stt-key"
+                        aria-describedby="stt-help"
+                        autocorrect="off"
+                        autocapitalize="none"
+                        spellcheck="false"
+                        class="settings-input"
+                        aria-label="Speech-to-text API key"
+                        placeholder="Speech-to-text API key"
+                        autocomplete="off"
+                      />
+                      <button
+                        type="button"
+                        id="toggle-stt-key-visibility"
+                        class="settings-input-toggle"
+                        aria-label="Show speech-to-text API key"
+                        aria-pressed="false"
+                      >
+                        Show
+                      </button>
+                    </div>
+                    <input
+                      type="url"
+                      id="setting-stt-base-url"
+                      aria-describedby="stt-help"
+                      autocorrect="off"
+                      autocapitalize="none"
+                      spellcheck="false"
+                      class="settings-input"
+                      aria-label="Speech-to-text base URL (optional)"
+                      placeholder="Base URL (optional, blank uses the provider's)"
+                      autocomplete="off"
+                    />
+                    <input
+                      type="text"
+                      id="setting-stt-model"
+                      aria-describedby="stt-help"
+                      autocorrect="off"
+                      autocapitalize="none"
+                      class="settings-input"
+                      aria-label="Speech-to-text model (optional)"
+                      placeholder="Model (optional)"
+                      autocomplete="off"
+                      spellcheck="false"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Profile: a list of sections, and the chosen one at full size -->
+          <div class="settings-page page-profile">
+            <div
+              class="profile-nav"
+              role="radiogroup"
+              aria-label="Profile section"
+            >
+              <label class="profile-nav-item"
+                ><input
+                  type="radio"
+                  name="settings-profile-section"
+                  value="resume"
+                  checked /><span>Resume</span
+                ><small data-short-count-for="setting-candidate-resume"></small
+              ></label>
+              <label class="profile-nav-item"
+                ><input
+                  type="radio"
+                  name="settings-profile-section"
+                  value="job" /><span>Job description</span
+                ><small data-short-count-for="setting-job-description"></small
+              ></label>
+              <label class="profile-nav-item"
+                ><input
+                  type="radio"
+                  name="settings-profile-section"
+                  value="company" /><span>Company</span
+                ><small data-short-count-for="setting-company-info"></small
+              ></label>
+              <label class="profile-nav-item"
+                ><input
+                  type="radio"
+                  name="settings-profile-section"
+                  value="projects" /><span>Projects</span
+                ><small data-short-count-for="setting-project-details"></small
+              ></label>
+              <label class="profile-nav-item"
+                ><input
+                  type="radio"
+                  name="settings-profile-section"
+                  value="answers" /><span>Questions &amp; answers</span
+                ><small data-short-count-for="setting-saved-answers"></small
+              ></label>
+            </div>
+            <div class="profile-pane" data-section="resume">
+              <div class="profile-pane-head">
+                <h3>
+                  <label for="setting-candidate-resume"
+                    >Resume &amp; background</label
+                  >
+                </h3>
+                <p class="settings-helper-text">
+                  Used to answer behavioral and experience questions from your
+                  real history.
+                </p>
+              </div>
+              <textarea
+                id="setting-candidate-resume"
+                class="settings-input profile-editor"
+                data-ai-limit="4000"
+                data-quick-limit="1200"
+                placeholder="Paste your resume, key skills and past projects. Long is fine: the AI picks the parts that fit each question."
+              ></textarea>
+              <div
+                class="profile-count"
+                data-count-for="setting-candidate-resume"
+              ></div>
+            </div>
+            <div class="profile-pane" data-section="job">
+              <div class="profile-pane-head">
+                <h3>
+                  <label for="setting-job-description"
+                    >Target job description</label
+                  >
+                </h3>
+                <p class="settings-helper-text">
+                  Matches the tone and keywords of answers to the role.
+                </p>
+              </div>
+              <textarea
+                id="setting-job-description"
+                class="settings-input profile-editor"
+                data-ai-limit="2000"
+                data-quick-limit="400"
+                placeholder="Paste the role's requirements and tech stack."
+              ></textarea>
+              <div
+                class="profile-count"
+                data-count-for="setting-job-description"
+              ></div>
+            </div>
+            <div class="profile-pane" data-section="company">
+              <div class="profile-pane-head">
+                <h3>
+                  <label for="setting-company-info"
+                    >Company description &amp; info</label
+                  >
+                </h3>
+                <p class="settings-helper-text">
+                  Used when asked about the company, its products or why you
+                  want to join.
+                </p>
+              </div>
+              <textarea
+                id="setting-company-info"
+                class="settings-input profile-editor"
+                data-ai-limit="2000"
+                data-quick-limit="400"
+                placeholder="Paste the company's mission, products, tech stack or your 'why this company' notes."
+              ></textarea>
+              <div
+                class="profile-count"
+                data-count-for="setting-company-info"
+              ></div>
+            </div>
+            <div
+              class="profile-pane entry-pane"
+              data-section="projects"
+              data-view="tiles"
+            >
+              <div class="profile-pane-head">
+                <h3>Projects</h3>
+                <p class="settings-helper-text">
+                  One tile per project. The AI finds the right one for each
+                  question.
+                </p>
+                <div class="entry-tools">
+                  <button type="button" class="settings-input-toggle entry-raw">
+                    Edit as text
+                  </button>
+                  <button
+                    type="button"
+                    class="settings-input-toggle settings-primary entry-add"
+                  >
+                    Add project
+                  </button>
+                </div>
+              </div>
+              <div class="entry-tiles"></div>
+              <p class="entry-empty">
+                No projects yet. Add one, and the AI can answer questions about
+                it in detail.
+              </p>
+              <div class="entry-editor">
+                <label class="entry-field"
+                  ><span class="settings-label">Project name</span
+                  ><input
+                    type="text"
+                    class="settings-input entry-title"
+                    maxlength="100"
+                    placeholder="Order service"
+                    autocomplete="off"
+                /></label>
+                <label class="entry-field entry-field-text"
+                  ><span class="settings-label">Details</span
+                  ><textarea
+                    class="settings-input entry-text"
+                    placeholder="Overview first: the problem, tech stack, architecture, your decisions and the results."
+                  ></textarea>
+                </label>
+                <div class="entry-editor-actions">
+                  <button
+                    type="button"
+                    class="settings-input-toggle entry-cancel"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    class="settings-input-toggle settings-primary entry-done"
+                  >
+                    Done
+                  </button>
+                </div>
+              </div>
+              <textarea
+                id="setting-project-details"
+                class="settings-input profile-editor"
+                aria-label="All projects as text"
+                maxlength="50000"
+                data-ai-limit="10000"
+                data-quick-limit="3200"
+                placeholder="Start each project with a line like this:&#10;### Project: Order service&#10;Overview, tech stack, decisions and results."
+              ></textarea>
+              <div class="entry-foot">
+                <span
+                  class="profile-count"
+                  data-count-for="setting-project-details"
+                ></span>
+                <button type="button" class="entry-undo" hidden>
+                  Undo delete
+                </button>
+              </div>
+            </div>
+            <div
+              class="profile-pane entry-pane"
+              data-section="answers"
+              data-view="tiles"
+            >
+              <div class="profile-pane-head">
+                <h3>Questions &amp; answers</h3>
+                <p class="settings-helper-text">
+                  When one is asked, even in other words, the AI gives your
+                  answer.
+                </p>
+                <div class="entry-tools">
+                  <button type="button" class="settings-input-toggle entry-raw">
+                    Edit as text
+                  </button>
+                  <button
+                    type="button"
+                    class="settings-input-toggle settings-primary entry-add"
+                  >
+                    Add question
+                  </button>
+                </div>
+              </div>
+              <div class="entry-tiles"></div>
+              <p class="entry-empty">
+                No questions yet. Add one with the answer you want to give.
+              </p>
+              <div class="entry-editor">
+                <label class="entry-field"
+                  ><span class="settings-label">Question</span
+                  ><textarea
+                    rows="1"
+                    class="settings-input entry-title"
+                    placeholder="What is our refund period?"
+                  ></textarea>
+                </label>
+                <label class="entry-field entry-field-text"
+                  ><span class="settings-label">Your answer</span
+                  ><textarea
+                    class="settings-input entry-text"
+                    placeholder="45 days, from delivery."
+                  ></textarea>
+                </label>
+                <div class="entry-editor-actions">
+                  <button
+                    type="button"
+                    class="settings-input-toggle entry-cancel"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    class="settings-input-toggle settings-primary entry-done"
+                  >
+                    Done
+                  </button>
+                </div>
+              </div>
+              <textarea
+                id="setting-saved-answers"
+                class="settings-input profile-editor"
+                aria-label="All questions and answers as text"
+                maxlength="50000"
+                placeholder="Paste many at once:&#10;Q: What is our refund period?&#10;A: 45 days, from delivery.&#10;&#10;Q: ..."
+              ></textarea>
+              <div class="entry-foot">
+                <span
+                  class="profile-count"
+                  data-count-for="setting-saved-answers"
+                ></span>
+                <button type="button" class="entry-undo" hidden>
+                  Undo delete
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- App -->
+          <div class="settings-page page-app">
+            <div class="settings-column">
+              <div class="settings-card">
+                <h3>Window</h3>
+                <div class="settings-label-row">
+                  <label class="settings-label" for="setting-window-opacity"
+                    >Opacity</label
+                  >
+                  <span
+                    id="setting-window-opacity-value"
+                    class="settings-value-chip"
+                    >10/10</span
+                  >
+                </div>
+                <input
+                  type="range"
+                  id="setting-window-opacity"
+                  class="settings-range"
+                  min="1"
+                  max="10"
+                  step="1"
+                  value="10"
+                />
+              </div>
+              <div class="settings-card" data-instant>
+                <h3>Privacy</h3>
+                <p class="settings-helper-text">These apply at once.</p>
+                <label class="settings-check">
+                  <input
+                    type="checkbox"
+                    data-pref="localOnly"
+                    aria-describedby="local-only-help"
+                  />
+                  <span>Local only</span>
+                </label>
+                <p id="local-only-help" class="settings-helper-text">
+                  Questions, screenshots and sound go only to Ollama or another
+                  server on this computer or your own network. Pass and update
+                  checks still go online.
+                </p>
+                <label class="settings-check">
+                  <input
+                    type="checkbox"
+                    id="setting-wipe-history-on-exit"
+                    data-pref="wipeHistoryOnExit"
+                  />
+                  <span>Erase Q&amp;A history when the app closes</span>
+                </label>
+                <div class="settings-field">
+                  <label class="settings-label" for="setting-retention"
+                    >Keep sessions for the Review tab</label
+                  >
+                  <select
+                    id="setting-retention"
+                    class="settings-input"
+                    data-pref="sessionRetentionDays"
+                    data-number
+                    aria-describedby="retention-help"
+                  >
+                    <option value="0">Do not keep</option>
+                    <option value="7">7 days</option>
+                    <option value="30">30 days</option>
+                    <option value="90">90 days</option>
+                  </select>
+                  <p id="retention-help" class="settings-helper-text">
+                    Transcript and answers, encrypted on this computer. "Do not
+                    keep" also deletes the ones kept so far. Nothing said in
+                    Incognito (⋯ menu) is kept.
+                  </p>
+                </div>
+                <details id="sent-log">
+                  <summary>What was sent where, since the app started</summary>
+                  <div>
+                    <p id="sent-log-empty" class="settings-helper-text">
+                      Nothing yet.
+                    </p>
+                    <table>
+                      <thead>
+                        <tr>
+                          <th scope="col">Time</th>
+                          <th scope="col">To</th>
+                          <th scope="col">What</th>
+                        </tr>
+                      </thead>
+                      <tbody id="sent-log-rows"></tbody>
+                    </table>
+                  </div>
+                </details>
+                <button
+                  type="button"
+                  id="wipe-all-btn"
+                  class="settings-input-toggle"
+                >
+                  Erase all answers, sessions, practice and screenshots
+                </button>
+              </div>
+              <div class="settings-card" data-instant>
+                <h3>iPhone or other phone</h3>
+                <label class="settings-check">
+                  <input
+                    type="checkbox"
+                    data-pref="phoneCompanion"
+                    aria-describedby="phone-companion-help"
+                  />
+                  <span>Let my phone connect over Wi-Fi</span>
+                </label>
+                <p id="phone-companion-help" class="settings-helper-text">
+                  Shows the live transcript and answers in the phone's browser.
+                  Anyone with this code can read them and take screenshots of
+                  this computer, and the connection is not encrypted: use it
+                  only on a network you trust.
+                </p>
+                <div id="phone-pairing" hidden>
+                  <img
+                    id="phone-pairing-qr"
+                    alt="QR code that opens the companion page on a phone"
+                    width="200"
+                    height="200"
+                  />
+                  <p
+                    id="phone-pairing-text"
+                    class="settings-helper-text"
+                    role="status"
+                  ></p>
+                </div>
+              </div>
+              <div class="settings-card">
+                <h3>Backup</h3>
+                <p class="settings-helper-text">
+                  Settings and profile in one readable file, so keep it private.
+                  API keys, server addresses and agent commands are left out.
+                </p>
+                <div class="settings-buttons">
+                  <button
+                    type="button"
+                    id="export-settings-btn"
+                    class="settings-input-toggle"
+                  >
+                    Export
+                  </button>
+                  <button
+                    type="button"
+                    id="import-settings-btn"
+                    class="settings-input-toggle"
+                  >
+                    Import
+                  </button>
+                </div>
+              </div>
+              <div class="settings-card">
+                <h3>Help</h3>
+                <button
+                  type="button"
+                  id="open-onboarding-btn"
+                  class="settings-input-toggle"
+                >
+                  Show feature tour
+                </button>
+              </div>
+            </div>
+            <div class="settings-column">
+              <div class="settings-card">
+                <h3>Keyboard shortcuts</h3>
+                <p id="shortcut-note" class="settings-helper-text" role="status">
+                  Click the keys to change them.
+                </p>
+                <div
+                  id="settings-shortcuts-list"
+                  class="settings-shortcuts-list"
+                ></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pass (only in builds with the paywall) -->
+          <div class="settings-page page-pass">
+            <div class="settings-column">
+              <div class="settings-card">
+                <h3>Your pass</h3>
+                <div id="pass-status"></div>
+                <div id="pass-computer-id" class="settings-helper-text"></div>
+                <button
+                  type="button"
+                  id="pass-buy-btn"
+                  class="settings-input-toggle settings-primary"
+                >
+                  Buy a pass
+                </button>
+              </div>
+            </div>
+            <div class="settings-column">
+              <div class="settings-card">
+                <h3>Add a pass code</h3>
+                <div class="settings-input-row">
+                  <input
+                    type="text"
+                    id="pass-code-input"
+                    class="settings-input"
+                    aria-label="Pass code"
+                    placeholder="XXXX-XXXX-XXXX"
+                    autocomplete="off"
+                    spellcheck="false"
+                  />
+                  <button
+                    type="button"
+                    id="pass-redeem-btn"
+                    class="settings-input-toggle"
+                  >
+                    Activate
+                  </button>
+                </div>
+                <div id="pass-result" role="status"></div>
+                <p class="settings-helper-text">
+                  You can renew early: new time is added after the time you
+                  still have. One code works on one computer.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Close Confirmation -->
+      <div
+        id="close-confirmation-dialog"
+        class="close-confirmation hidden"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="close-confirmation-title"
+      >
+        <div class="close-confirmation-card">
+          <div id="close-confirmation-title" class="close-confirmation-title">
+            Close App?
+          </div>
+          <div class="close-confirmation-text">
+            This will stop voice capture and close the assistant.
+          </div>
+          <div class="close-confirmation-actions">
+            <button
+              id="cancel-close-btn"
+              class="close-confirmation-btn close-confirmation-btn-secondary"
+            >
+              Cancel
+            </button>
+            <button
+              id="confirm-close-btn"
+              class="close-confirmation-btn close-confirmation-btn-danger"
+            >
+              Close App
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Loading Overlay -->
+      <div id="loading-overlay" class="loading-overlay hidden">
+        <div class="loading-content">
+          <div class="analyzing-icon">&#x1F9E0;</div>
+          <div class="loading-text">Analyzing screen...</div>
+          <button id="cancel-ai-btn" class="cancel-ai-btn" type="button">
+            Cancel
+          </button>
+        </div>
+      </div>
+
+      <!-- Emergency Overlay -->
+      <div id="emergency-overlay" class="emergency-overlay hidden">
+        <div class="emergency-message">HIDDEN</div>
+      </div>
+    </div>
+
+    <!-- ⋯ menu. Not a popover: the drawn pointer (stealth-cursor.js) could not show above the top layer. -->
+    <div
+      id="more-menu"
+      class="more-menu"
+      role="group"
+      aria-label="More controls"
+      hidden
+    >
+      <div class="menu-group needs-pass" role="group" aria-label="AI actions">
+        <button
+          id="screen-ai-btn"
+          class="needs-pass"
+          type="button"
+          data-tooltip="Answer from the enabled screenshots only"
+        >
+          <span>Screen AI</span><kbd>Alt+⇧+E</kbd>
+        </button>
+        <button
+          id="suggest-btn"
+          class="needs-pass"
+          type="button"
+          data-tooltip="What to say next"
+        >
+          <span>Suggest</span><kbd>Alt+⇧+G</kbd>
+        </button>
+        <button
+          id="notes-btn"
+          class="needs-pass"
+          type="button"
+          data-tooltip="Notes from the conversation"
+        >
+          <span>Notes</span><kbd>Alt+⇧+N</kbd>
+        </button>
+        <button
+          id="insights-btn"
+          class="needs-pass"
+          type="button"
+          data-tooltip="Key points of the conversation"
+        >
+          <span>Insights</span><kbd>Alt+⇧+I</kbd>
+        </button>
+      </div>
+      <div class="menu-group needs-pass" role="group" aria-label="Listen to">
+        <div id="transcription-sources" class="menu-row">
+          <span>Listen to</span>
+          <button
+            id="source-system-toggle"
+            class="source-toggle source-system selected"
+            type="button"
+          >
+            Them
+          </button>
+          <button
+            id="source-mic-toggle"
+            class="source-toggle source-mic selected"
+            type="button"
+          >
+            Me
+          </button>
+        </div>
+        <label class="menu-row"
+          ><span>AI</span
+          ><select
+            id="hud-ai-provider"
+            class="hud-ai-provider"
+            aria-label="AI Provider"
+            data-tooltip="Switch active AI provider"
+          >
+            <option value="auto">AI: Auto (fastest)</option>
+            <option value="antigravity">AI: Antigravity</option>
+            <option value="opencode">AI: OpenCode</option>
+            <option value="gemini">AI: Gemini</option>
+            <option value="ollama">AI: Ollama</option>
+            <option value="openai-compatible">AI: OpenAI-Compat</option>
+            <option value="codex">AI: Codex</option>
+            <option value="claude-code">AI: Claude Code</option>
+          </select></label
+        >
+      </div>
+      <div class="menu-group needs-pass" role="group" aria-label="Modes">
+        <button
+          id="auto-copilot-pill"
+          class="auto-copilot-pill off"
+          type="button"
+          data-tooltip="Hands-free AI Auto Copilot: Automatically answers when interviewer asks a question"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+            <path
+              d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"
+            />
+          </svg>
+          <span id="auto-copilot-pill-label">Auto Copilot</span>
+        </button>
+        <button
+          id="oa-mode-pill"
+          class="oa-mode-pill off"
+          type="button"
+          data-tooltip="OA Mode: Solves Online Assessments, LeetCode coding questions, MCQs & SQL queries with direct code & solutions"
+        >
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <polyline points="16 18 22 12 16 6"></polyline>
+            <polyline points="8 6 2 12 8 18"></polyline>
+          </svg>
+          <span id="oa-mode-pill-label">OA Mode</span>
+        </button>
+        <button
+          id="click-through-pill"
+          class="click-through-pill off"
+          type="button"
+          data-tooltip="Ghost Mode (Alt+Shift+P): Click & type directly into VS Code / Notepad through the overlay without moving or resizing"
+        >
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path d="M12 2a5 5 0 0 0-5 5v14l3-2 2 2 2-2 3 2V7a5 5 0 0 0-5-5z" />
+          </svg>
+          <span id="click-through-pill-label">Ghost: OFF</span>
+        </button>
+        <button
+          id="mobile-server-pill"
+          class="mobile-server-pill off"
+          type="button"
+          data-tooltip="Mobile companion status"
+        >
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <rect x="6" y="2" width="12" height="20" rx="2" />
+            <line x1="12" y1="18" x2="12" y2="18" />
+          </svg>
+          <span id="mobile-server-pill-label">Mobile</span>
+        </button>
+        <button
+          id="incognito-pill"
+          type="button"
+          aria-pressed="false"
+          data-tooltip="Nothing said or answered while this is on is saved to disk. It is still sent to your AI."
+        >
+          <span>Incognito</span>
+        </button>
+      </div>
+      <div class="menu-group" role="group" aria-label="App">
+        <button
+          id="system-checks-pill"
+          class="system-checks-pill"
+          type="button"
+          data-tooltip="Pre-Flight System Checks: Verify Antigravity CLI, Audio & Screen Protection"
+        >
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+          </svg>
+          <span id="system-checks-pill-label">Checks</span>
+        </button>
+        <button
+          id="theme-toggle-btn"
+          class="theme-toggle-btn"
+          type="button"
+          aria-pressed="false"
+        >
+          <svg
+            class="theme-toggle-icon theme-toggle-icon-moon"
+            width="12"
+            height="12"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path
+              d="M12.25 2.1a1 1 0 0 0-.92 1.34 8.5 8.5 0 0 1-9.88 11.22 1 1 0 0 0-1.08 1.52A11 11 0 1 0 12.25 2.1z"
+            />
+          </svg>
+          <svg
+            class="theme-toggle-icon theme-toggle-icon-sun"
+            width="12"
+            height="12"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2" />
+            <path d="M12 20v2" />
+            <path d="m4.93 4.93 1.41 1.41" />
+            <path d="m17.66 17.66 1.41 1.41" />
+            <path d="M2 12h2" />
+            <path d="M20 12h2" />
+            <path d="m6.34 17.66-1.41 1.41" />
+            <path d="m19.07 4.93-1.41 1.41" /></svg
+          ><span>Dark theme</span>
+        </button>
+        <button id="pin-btn" class="" type="button" aria-pressed="false">
+          <span>Stay above other pinned windows</span>
+        </button>
+        <button id="pointer-stealth-pill" type="button" aria-pressed="true">
+          <span>Hidden mouse pointer</span><kbd>Alt+⇧+M</kbd>
+        </button>
+        <button id="clear-btn" class="needs-pass" type="button">
+          <span>Clear transcript</span><kbd>Alt+⇧+C</kbd>
+        </button>
+        <button id="settings-btn" class="needs-pass" type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+            <path
+              d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.62-.07.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"
+            /></svg
+          ><span>Settings</span>
+        </button>
+        <button id="close-app-btn" class="menu-danger" type="button">
+          <span>Close InterviewNote</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- System Readiness Checks Modal -->
+    <div
+      id="system-checks-modal"
+      class="system-checks-modal hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="system-checks-title"
+    >
+      <div class="system-checks-card">
+        <div class="system-checks-header">
+          <div class="checks-title-wrap">
+            <svg
+              class="checks-shield-icon"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            </svg>
+            <h3 id="system-checks-title">Pre-Flight System Readiness Checks</h3>
+          </div>
+          <button
+            id="close-system-checks-btn"
+            class="close-checks-x"
+            data-tooltip="Close"
+          >
+            &times;
+          </button>
+        </div>
+        <div class="system-checks-desc">
+          Verifying system dependencies, Antigravity AI CLI, and screen
+          sharing visibility before your interview or assessment.
+        </div>
+        <div id="system-checks-list" class="system-checks-list">
+          <!-- Dynamic check items -->
+        </div>
+        <div class="system-checks-footer">
+          <button id="recheck-system-btn" class="checks-btn secondary">
+            Run Checks Again
+          </button>
+          <button id="dismiss-system-checks-btn" class="checks-btn primary">
+            Proceed to Copilot
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Custom In-DOM Stealth Tooltip (100% excluded from screen capture) -->
+    <div id="stealth-tooltip" class="stealth-tooltip" aria-hidden="true"></div>
+
+    <!-- Stealth In-DOM Virtual Pointer -->
+    <div id="update-banner" class="update-banner hidden" role="status">
+      <span id="update-banner-text"></span>
+      <button type="button" id="update-banner-get" class="license-open-btn">
+        Download
+      </button>
+      <button
+        type="button"
+        id="update-banner-close"
+        class="license-open-btn"
+        aria-label="Dismiss update notice"
+      >
+        &times;
+      </button>
+    </div>
+    <div
+      id="setup-banner"
+      class="update-banner setup-banner hidden"
+      role="status"
+    >
+      <span id="setup-banner-text"></span>
+    </div>
+    <div
+      id="pass-banner"
+      class="update-banner pass-banner hidden"
+      role="status"
+    >
+      <span id="pass-banner-text"></span>
+      <button type="button" id="pass-banner-renew" class="license-open-btn">
+        Renew
+      </button>
+      <button
+        type="button"
+        id="pass-banner-close"
+        class="license-open-btn"
+        aria-label="Dismiss pass notice"
+      >
+        &times;
+      </button>
+    </div>
+    <div
+      id="mac-share-banner"
+      class="update-banner mac-share-banner hidden"
+      role="status"
+    >
+      <span>
+        <strong>Others can see this window if you share your entire screen.</strong>
+        On a Mac, share one window or one browser tab instead.
+      </span>
+      <button
+        type="button"
+        id="mac-share-banner-close"
+        class="license-open-btn"
+        aria-label="Dismiss screen sharing warning"
+      >
+        &times;
+      </button>
+    </div>
+    <div
+      id="license-overlay"
+      class="license-overlay hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="license-title"
+    >
+      <button
+        type="button"
+        id="license-quit-btn"
+        class="license-quit-btn"
+        title="Close"
+        aria-label="Close"
+      >
+        &times;
+      </button>
+      <div class="license-card">
+        <div class="license-intro">
+          <h2 id="license-title">Unlock InterviewNote</h2>
+          <p id="license-message"></p>
+          <ul>
+            <li>Live transcript, with answers as questions are asked</li>
+            <li>Answers from your screenshots</li>
+            <li>Answers based on your resume, projects and saved answers</li>
+          </ul>
+        </div>
+        <div class="license-steps">
+          <section>
+            <h3>Buy a pass</h3>
+            <p>The payment page opens in your browser.</p>
+            <button
+              type="button"
+              id="license-get-btn"
+              class="license-btn license-primary"
+            >
+              Buy a pass
+            </button>
+          </section>
+          <section>
+            <h3><label for="license-code-input">Enter your code</label></h3>
+            <div class="license-code">
+              <input
+                type="text"
+                id="license-code-input"
+                placeholder="Paste your pass code here"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <button type="button" id="license-redeem-btn" class="license-btn">
+                Unlock
+              </button>
+            </div>
+          </section>
+          <button
+            type="button"
+            id="license-update-btn"
+            class="license-btn license-primary hidden"
+          >
+            Download update
+          </button>
+          <div id="license-error" class="license-error" role="alert"></div>
+          <div class="license-more">
+            <button type="button" id="license-refresh-btn" class="license-btn">
+              Check again
+            </button>
+            <button
+              type="button"
+              id="license-close-btn"
+              class="license-btn hidden"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      </div>
+      <p id="license-computer-id" class="license-computer-id"></p>
+    </div>
+    <div
+      id="onboarding"
+      class="onboarding"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="onb-title"
+      tabindex="-1"
+    >
+      <div class="onb-head">
+        <nav class="onb-nav" aria-label="Tour steps">
+          <button type="button" data-go="0">Speech</button>
+          <button type="button" data-go="1">Listen</button>
+          <button type="button" data-go="2">Screen</button>
+          <button type="button" data-go="3">Chat</button>
+          <button type="button" data-go="4">Combine</button>
+          <button type="button" data-go="5">Profile</button>
+        </nav>
+        <button type="button" id="onb-skip" class="onb-btn">Skip tour</button>
+      </div>
+      <div class="onb-card">
+        <div class="onb-text" aria-live="polite">
+          <h2 id="onb-title"></h2>
+          <p id="onb-body"></p>
+          <ul id="onb-list"></ul>
+          <div id="onb-keys"></div>
+          <a id="onb-link" class="onb-btn" target="_blank" hidden></a>
+        </div>
+        <!-- A small copy of the app. Which control is lit follows the step (onboarding.css). -->
+        <div class="onb-mock" aria-hidden="true">
+          <div class="onb-bar">
+            <span class="onb-dot"></span><span data-hl="listen">Listen</span
+            ><span data-hl="shot">Screenshot</span
+            ><span data-hl="ask">Ask AI</span><span data-hl="menu">⋯</span>
+          </div>
+          <div class="onb-panel">
+            <div class="onb-tabs">
+              <span data-tab="answers">Answers</span
+              ><span data-tab="transcript">Transcript</span
+              ><span data-tab="screenshots">Screenshots</span
+              ><span data-tab="profile">Profile</span>
+            </div>
+            <div data-step="0">
+              <span class="onb-source"
+                ><b>Them</b>The computer's audio<span class="onb-wave"
+                  ><i></i><i></i><i></i><i></i></span
+              ></span>
+              <span class="onb-source"
+                ><b>Me</b>Your microphone<span class="onb-wave"
+                  ><i></i><i></i><i></i><i></i></span
+              ></span>
+            </div>
+            <div data-step="1" hidden>
+              <span class="onb-bubble"
+                >How would you find duplicates in a list?</span
+              >
+              <span class="onb-answer"
+                ><b>Say this</b>I would keep the values I have seen in a set, so
+                one pass is enough.</span
+              >
+            </div>
+            <div data-step="2" hidden>
+              <span class="onb-row"
+                ><span class="onb-thumb"><i></i><i></i><i></i></span
+                ><span class="onb-note">Captured from your screen</span></span
+              >
+              <span class="onb-answer"
+                ><b>Say this</b>The chart shows sales doubling after the March
+                launch.</span
+              >
+            </div>
+            <div data-step="3" hidden>
+              <span class="onb-answer"
+                ><b>Answer</b>Sales doubled after March.</span
+              >
+              <span class="onb-row onb-ask"
+                ><span class="onb-field">What does this chart show?</span
+                ><span class="onb-lit">Use Screen</span></span
+              >
+            </div>
+            <div data-step="4" hidden>
+              <span class="onb-row"
+                ><span class="onb-thumb"><i></i><i></i><i></i></span
+                ><span class="onb-thumb"><i></i><i></i><i></i></span
+                ><span class="onb-thumb onb-off"><i></i><i></i><i></i></span
+              ></span>
+              <span class="onb-note">3 screenshots, 2 in the prompt</span>
+              <span class="onb-answer"
+                ><b>Answer</b>One answer from both parts of the question.</span
+              >
+            </div>
+            <div data-step="5" hidden>
+              <span class="onb-row onb-tiles"
+                ><span class="onb-tile"
+                  ><b>Order service</b>Go, Kafka, 4,000 requests a second</span
+                ><span class="onb-tile"
+                  ><b>Search page</b>React, half the load time</span
+                ></span
+              >
+              <span class="onb-tile"
+                ><b>Why do you want this job?</b>Your own answer, word for
+                word</span
+              >
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="onb-actions">
+        <span id="onb-progress"></span>
+        <button type="button" id="onb-back" class="onb-btn">Back</button>
+        <button type="button" id="onb-next" class="onb-btn onb-primary">
+          Next
+        </button>
+      </div>
+    </div>
+    <script src="../common/stealth-cursor.js"></script>
+    <script src="../qa-history/answer-formatter.js"></script>
+    <script src="../qa-history/renderer.js"></script>
+    <script src="onboarding.js"></script>
+    <script src="use-screen-ask.js"></script>
+    <script src="../../services/ai/profile-entries.js"></script>
+    <script type="module" src="renderer.js"></script>
+  </body>
+</html>

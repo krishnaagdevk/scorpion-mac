@@ -1,0 +1,252 @@
+/* Pass paywall (only shown when the build enforces it). Fills the main panel and looks like it: colours
+   and position come from layout.css, and the light theme's extras from light.css. */
+
+.license-overlay {
+  position: fixed;
+  z-index: 1000;
+  box-sizing: border-box;
+  flex-direction: column;
+  padding: 16px 24px 10px;
+  overflow-y: auto;
+  color: var(--text);
+  background: var(--panel);
+  color-scheme: dark;
+  font-size: 12.5px;
+  line-height: 1.5;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
+
+  &:not(.hidden) {
+    display: flex;
+  }
+
+  &.hidden,
+  .hidden {
+    display: none;
+  }
+
+  h2,
+  h3,
+  p,
+  ul {
+    margin: 0;
+  }
+
+  .license-card {
+    flex: none;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 32px;
+    width: min(860px, 100%);
+    margin: auto; /* keeps the top reachable when it scrolls */
+  }
+
+  .license-intro {
+    display: grid;
+    gap: 10px;
+
+    h2 {
+      color: #fff;
+      font-size: 22px;
+      line-height: 1.2;
+      text-wrap: balance;
+    }
+
+    ul {
+      display: grid;
+      gap: 6px;
+      padding: 0;
+      color: var(--text-soft);
+      list-style: none;
+    }
+
+    li {
+      padding-left: 20px;
+      text-indent: -20px;
+
+      &::before {
+        content: "✓";
+        display: inline-block;
+        width: 20px;
+        color: var(--accent);
+        font-weight: 700;
+        text-indent: 0;
+      }
+    }
+  }
+
+  /* Nothing to buy now (offline, update, blocked): only what to do about it. */
+  &:has(#license-get-btn.hidden) ul {
+    display: none;
+  }
+
+  .license-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    counter-reset: step;
+
+    section {
+      display: grid;
+      gap: 8px;
+      padding: 12px 14px 14px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      counter-increment: step;
+
+      /* Buying or a code cannot help now. */
+      &:has(.license-btn.hidden) {
+        display: none;
+      }
+
+      p {
+        color: var(--text-soft);
+      }
+    }
+
+    h3 {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #fff;
+      font-size: 13.5px;
+
+      &::before {
+        content: counter(step);
+        width: 20px;
+        color: #14181f;
+        background: var(--accent);
+        border-radius: 50%;
+        font-size: 11.5px;
+        line-height: 20px;
+        text-align: center;
+      }
+    }
+  }
+
+  .license-code {
+    display: flex;
+    gap: 6px;
+
+    input {
+      flex: 1;
+      min-width: 0;
+      box-sizing: border-box;
+      height: 34px;
+      padding: 0 10px;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 8px;
+      font: inherit;
+
+      &::placeholder {
+        color: #94a3b8;
+      }
+    }
+  }
+
+  .license-btn {
+    min-height: 34px;
+    padding: 0 14px;
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 8px;
+    font: inherit;
+    font-weight: 600;
+
+    &:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    &:disabled {
+      opacity: 0.55;
+    }
+  }
+
+  .license-primary {
+    color: #e0f2fe;
+    background: rgba(14, 165, 233, 0.35);
+    border-color: rgba(56, 189, 248, 0.6);
+
+    &:hover:not(:disabled) {
+      background: rgba(14, 165, 233, 0.5);
+    }
+  }
+
+  :is(button, input):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  .license-error {
+    color: #fca5a5;
+    font-weight: 600;
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  .license-more {
+    display: flex;
+    gap: 6px;
+
+    .license-btn {
+      flex: 1;
+    }
+  }
+
+  .license-quit-btn {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    color: #cbd5e1;
+    background: none;
+    border: 0;
+    border-radius: 8px;
+    font-size: 18px;
+    line-height: 1;
+
+    &:hover {
+      color: #fff;
+      background: #dc2626;
+    }
+  }
+
+  .license-computer-id {
+    flex: none;
+    padding-top: 8px;
+    color: var(--text-soft);
+    font-size: 11px;
+    text-align: center;
+    user-select: text;
+  }
+
+  @media (max-width: 680px) {
+    padding-inline: 16px;
+
+    .license-card {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+
+    .license-intro {
+      padding-right: 24px;
+
+      ul {
+        display: none;
+      }
+    }
+
+    .license-steps section p {
+      display: none;
+    }
+  }
+}

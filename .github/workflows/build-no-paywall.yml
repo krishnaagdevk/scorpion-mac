@@ -1,0 +1,96 @@
+name: Build (No Paywall / Personal)
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+  actions: read # SignPath reads the uploaded artifact
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            # portable InterviewNote-personal.exe + InterviewNote-personal-Setup.exe (NSIS), lock OFF
+            cmd: npm run build:win -- --publish never && npm run build:installer -- --publish never
+            files: dist/InterviewNote*.exe
+          - os: macos-15
+            # one dmg each for Apple Silicon and Intel, lock OFF
+            cmd: npm run build:mac -- dmg --arm64 --x64 --publish never
+            files: dist/*.dmg
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: |
+          if [ -z "$CSC_LINK" ]; then unset CSC_LINK CSC_KEY_PASSWORD; fi
+          ${{ matrix.cmd }}
+        shell: bash
+        env:
+          # Optional. Empty = unsigned build. See docs/SIGNING.md.
+          CSC_LINK: ${{ matrix.os == 'macos-15' && secrets.MAC_CSC_LINK || secrets.WIN_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ matrix.os == 'macos-15' && secrets.MAC_CSC_KEY_PASSWORD || secrets.WIN_CSC_KEY_PASSWORD }}
+      - uses: actions/upload-artifact@v4
+        id: upload
+        with:
+          name: sidenote-no-paywall-${{ matrix.os }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error
+      # Skipped until the SIGNPATH_ORGANIZATION_ID repository variable exists. See docs/SIGNING.md.
+      - name: Sign with SignPath
+        if: runner.os == 'Windows' && vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG }}
+          github-artifact-id: ${{ steps.upload.outputs.artifact-id }}
+          # Each release is approved by hand in SignPath, so allow an hour.
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: signed
+      - name: Check signatures
+        if: runner.os == 'Windows' && vars.SIGNPATH_ORGANIZATION_ID != ''
+        shell: pwsh
+        run: |
+          $files = @(Get-ChildItem signed -Recurse -Filter *.exe)
+          if ($files.Count -ne 2) { throw "Expected 2 signed files, got $($files.Count)" }
+          foreach ($f in $files) {
+            $s = Get-AuthenticodeSignature $f.FullName
+            "$($f.Name): $($s.Status) $($s.SignerCertificate.Subject)"
+            if ($s.Status -ne 'Valid') { throw "$($f.Name) is not validly signed" }
+          }
+      # Replaces the unsigned artifact, so the release job can only pick up signed files.
+      - name: Replace unsigned artifact
+        if: runner.os == 'Windows' && vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: sidenote-no-paywall-${{ matrix.os }}
+          path: signed/**/*.exe
+          if-no-files-found: error
+          overwrite: true
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: out/*
+          draft: true

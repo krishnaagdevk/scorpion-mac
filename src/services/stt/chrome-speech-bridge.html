@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Audio Helper</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #18181b;
+      color: #e4e4e7;
+      font-size: 13px;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #71717a;
+    }
+    .dot.listening {
+      background: #ef4444;
+    }
+    .dot.ready {
+      background: #22c55e;
+    }
+    #transcript {
+      margin-top: 8px;
+      color: #a1a1aa;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 12px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="row">
+    <span class="dot" id="dot"></span>
+    <span id="status">Connecting...</span>
+  </div>
+  <div id="transcript"></div>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const SOURCE = params.get('source') === 'system' ? 'system' : 'mic';
+    const LABEL = SOURCE === 'system' ? 'Host' : 'Mic';
+    const SAMPLE_RATE = 16000;
+    const MAX_QUEUE_SAMPLES = SAMPLE_RATE * 20;
+    const VOICE_RMS = 0.008;
+    // Chrome closes the session at each finished sentence. Someone who talks this long without one is
+    // rotated at a pause instead; doing it sooner clips the last word.
+    const ROTATE_VOICED_SECONDS = 15;
+    const ROTATE_PAUSE_SECONDS = 0.5;
+    const REWIND_SECONDS = 3;
+    const STALL_VOICED_SECONDS = 8; // speech heard for this long with no words back = hung session
+    const MAX_FAILURES = 6;
+    const ORPHAN_MS = 20000;
+    const SpeechRecognitionCtor = window.SpeechRecognition || window.webkitSpeechRecognition;
+    // Before Chrome 135, start(track) silently ignores the track and records the default mic instead.
+    const chromeMajor = Number((navigator.userAgent.match(/Chrome\/(\d+)/) || [])[1] || 0);
+
+    document.title = 'Audio Helper (' + LABEL + ')';
+
+    const dotEl = document.getElementById('dot');
+    const statusEl = document.getElementById('status');
+    const transcriptEl = document.getElementById('transcript');
+
+    let socket = null;
+    let disconnectedAt = Date.now();
+    let recognition = null; // set from start() until its onend, so two sessions never overlap
+    let shouldListen = false;
+    let isRecognizing = false;
+    let currentLang = 'en-US';
+    let restartTimer = null;
+    let failures = 0;
+    let lastPartial = '';
+    let voicedSeconds = 0;
+
+    let audioCtx = null;
+    let dest = null;
+    let nextTime = 0;
+    let queue = []; // PCM waiting to be played into the recognizer
+    let queuedSamples = 0;
+    let quietRun = 0;
+    let pumpTimer = null;
+    let inFlight = []; // chunks scheduled into the track, kept for REWIND_SECONDS after playing
+    let sessionVoiced = 0;
+    let isEnding = false;
+
+    function setStatus(text, state) {
+      statusEl.textContent = LABEL + ': ' + text;
+      dotEl.className = 'dot' + (state ? ' ' + state : '');
+    }
+
+    function send(msg) {
+      if (socket && socket.readyState === WebSocket.OPEN) {
+        socket.send(JSON.stringify(Object.assign({ source: SOURCE }, msg)));
+      }
+    }
+
+    function ensureTrack() {
+      if (!audioCtx) {
+        // Same rate as the incoming PCM, so back-to-back chunks join without resampling clicks.
+        audioCtx = new AudioContext({ sampleRate: SAMPLE_RATE });
+        dest = audioCtx.createMediaStreamDestination();
+        // A silent source keeps the track running through pauses.
+        const keepalive = audioCtx.createConstantSource();
+        keepalive.offset.value = 0;
+        keepalive.connect(dest);
+        keepalive.start();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return dest.stream.getAudioTracks()[0];
+    }
+
+    function teardownAudio() {
+      clearTimeout(pumpTimer);
+      pumpTimer = null;
+      queue = [];
+      queuedSamples = 0;
+      inFlight = [];
+      nextTime = 0;
+      if (audioCtx) audioCtx.close().catch(() => {});
+      audioCtx = null;
+      dest = null;
+    }
+
+    function enqueuePcm16(arrayBuffer) {
+      if (!shouldListen || arrayBuffer.byteLength < 2) return;
+      const pcm = new Int16Array(arrayBuffer, 0, arrayBuffer.byteLength >> 1);
+      const samples = new Float32Array(pcm.length);
+      let sum = 0;
+      for (let i = 0; i < pcm.length; i += 1) {
+        samples[i] = pcm[i] / 0x8000;
+        sum += samples[i] * samples[i];
+      }
+      queue.push({ samples, voiced: Math.sqrt(sum / samples.length) > VOICE_RMS });
+      queuedSamples += samples.length;
+      while (queuedSamples > MAX_QUEUE_SAMPLES) queuedSamples -= queue.shift().samples.length;
+      pump();
+    }
+
+    // Plays queued audio into the recognizer. While a session restarts the audio waits here instead
+    // of being lost, and the delay is then won back by shortening silences, never by cutting speech.
+    function pump() {
+      clearTimeout(pumpTimer);
+      pumpTimer = null;
+      if (!isRecognizing || isEnding || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      inFlight = inFlight.filter((item) => item.end > now - REWIND_SECONDS);
+      if (nextTime < now + 0.01) nextTime = now + 0.08;
+      while (queue.length && nextTime < now + 0.4) {
+        const chunk = queue.shift();
+        const { samples, voiced } = chunk;
+        queuedSamples -= samples.length;
+        const seconds = samples.length / SAMPLE_RATE;
+        quietRun = voiced ? 0 : quietRun + seconds;
+        if (quietRun > 0.5 && queuedSamples > SAMPLE_RATE * 0.3) continue;
+        const buffer = audioCtx.createBuffer(1, samples.length, SAMPLE_RATE);
+        buffer.copyToChannel(samples, 0);
+        const node = audioCtx.createBufferSource();
+        node.buffer = buffer;
+        node.connect(dest);
+        node.start(nextTime);
+        nextTime += seconds;
+        inFlight.push({ chunk, node, end: nextTime });
+        if (voiced) {
+          voicedSeconds += seconds;
+          sessionVoiced += seconds;
+        }
+      }
+      if (voicedSeconds > STALL_VOICED_SECONDS && recognition) {
+        endSession('abort');
+        return;
+      }
+      if (sessionVoiced > ROTATE_VOICED_SECONDS && quietRun >= ROTATE_PAUSE_SECONDS) {
+        endSession('stop');
+        return;
+      }
+      if (queue.length) pumpTimer = setTimeout(pump, 50);
+    }
+
+    // Google's recognizer starts dropping whole phrases after roughly 20 s in one session, even with
+    // perfect audio, so long ones are closed here. onend opens the next one.
+    function endSession(how) {
+      if (!recognition || isEnding) return;
+      isEnding = true;
+      requeueInFlight();
+      recognition[how]();
+    }
+
+    // Audio the closing session will not hear goes back to the front of the queue for the next one.
+    // When Chrome ended the sentence itself, whatever was said after the pause is not in its text
+    // either, so that is replayed too.
+    function requeueInFlight({ sincePause = false } = {}) {
+      if (!audioCtx) return;
+      let from = inFlight.findIndex((item) => item.end > audioCtx.currentTime);
+      if (from < 0) from = inFlight.length;
+      for (let i = from - 1, quiet = 0; sincePause && i >= 0; i -= 1) {
+        quiet = inFlight[i].chunk.voiced ? 0 : quiet + inFlight[i].chunk.samples.length / SAMPLE_RATE;
+        if (quiet >= 0.4) {
+          from = i + Math.round((0.4 * SAMPLE_RATE) / inFlight[i].chunk.samples.length);
+          break;
+        }
+      }
+      const pending = inFlight.slice(from);
+      inFlight = [];
+      for (const { node } of pending) node.stop();
+      queue.unshift(...pending.map((item) => item.chunk));
+      for (const { chunk } of pending) queuedSamples += chunk.samples.length;
+      nextTime = 0;
+    }
+
+    // Chrome can end a session without finalizing the words it already showed.
+    function commitPartial() {
+      const text = lastPartial;
+      lastPartial = '';
+      if (text) send({ type: 'final', text });
+    }
+
+    function fail(error) {
+      shouldListen = false;
+      setStatus(error, '');
+      const offline = error === 'network';
+      send({ type: 'error', error: offline
+        ? 'No internet connection. Live transcription needs the internet.'
+        : 'Chrome Speech (' + SOURCE + '): ' + error });
+    }
+
+    function scheduleRestart() {
+      clearTimeout(restartTimer);
+      const delay = failures ? Math.min(4000, 250 * 2 ** failures) : 0;
+      restartTimer = setTimeout(startRecognition, delay);
+    }
+
+    function startRecognition() {
+      if (!shouldListen) return;
+      if (isRecognizing) {
+        send({ type: 'listening' });
+        return;
+      }
+      if (recognition) return; // still starting or ending; its events carry on from here
+      if (!SpeechRecognitionCtor || chromeMajor < 135) {
+        fail('this browser is too old for live transcription. Please update Chrome.');
+        return;
+      }
+
+      const rec = new SpeechRecognitionCtor();
+      // One utterance per session: clearly more accurate than continuous mode on the same audio.
+      rec.continuous = false;
+      rec.interimResults = true;
+      rec.lang = currentLang;
+
+      rec.onstart = () => {
+        isRecognizing = true;
+        voicedSeconds = 0;
+        sessionVoiced = 0;
+        quietRun = 0;
+        setStatus('Listening...', 'listening');
+        send({ type: 'listening' });
+        pump();
+      };
+
+      // Chrome stops listening well before the final text arrives. Hold the audio from here on, or the
+      // start of the next sentence is lost.
+      rec.onaudioend = () => {
+        if (isEnding) return;
+        isEnding = true;
+        requeueInFlight({ sincePause: true });
+      };
+
+      rec.onresult = (event) => {
+        failures = 0;
+        voicedSeconds = 0;
+        let interim = '';
+        let final = '';
+        // Finals are new from resultIndex on; interim text must be rebuilt from every open result.
+        for (let i = 0; i < event.results.length; i += 1) {
+          const result = event.results[i];
+          if (!result.isFinal) interim += result[0].transcript;
+          else if (i >= event.resultIndex) final += result[0].transcript + ' ';
+        }
+        final = final.replace(/\s+/g, ' ').trim();
+        interim = interim.replace(/\s+/g, ' ').trim();
+        if (final) send({ type: 'final', text: final });
+        if (interim && interim !== lastPartial) send({ type: 'partial', text: interim });
+        lastPartial = interim;
+        transcriptEl.textContent = interim || final;
+      };
+
+      rec.onerror = (event) => {
+        const code = event.error || 'unknown';
+        if (code === 'no-speech' || code === 'aborted') return;
+        failures += 1;
+        const permanent = ['not-allowed', 'service-not-allowed', 'language-not-supported'].includes(code);
+        // Network blips retry quietly: reporting one makes the app switch the source off.
+        if (permanent || failures >= MAX_FAILURES) fail(code);
+        else setStatus('Reconnecting (' + code + ')...', '');
+      };
+
+      rec.onend = () => {
+        recognition = null;
+        isRecognizing = false;
+        if (!isEnding) requeueInFlight();
+        isEnding = false;
+        commitPartial();
+        if (shouldListen) {
+          scheduleRestart();
+        } else {
+          teardownAudio();
+          setStatus('Idle', 'ready');
+        }
+      };
+
+      recognition = rec;
+      try {
+        rec.start(ensureTrack());
+      } catch (err) {
+        recognition = null;
+        failures += 1;
+        if (failures >= MAX_FAILURES) fail(err.message || String(err));
+        else scheduleRestart();
+      }
+    }
+
+    function stopRecognition() {
+      shouldListen = false;
+      clearTimeout(restartTimer);
+      if (recognition) recognition.stop(); // onend delivers the last words and cleans up
+      else teardownAudio();
+    }
+
+    function connectSocket() {
+      const ws = new WebSocket('ws://' + location.host + '/ws?source=' + SOURCE);
+      ws.binaryType = 'arraybuffer';
+      socket = ws;
+
+      ws.onopen = () => {
+        disconnectedAt = 0;
+        setStatus('Ready', 'ready');
+        send({ type: 'ready' });
+      };
+
+      ws.onmessage = (ev) => {
+        if (ev.data instanceof ArrayBuffer) {
+          enqueuePcm16(ev.data);
+          return;
+        }
+        const msg = JSON.parse(ev.data);
+        if (msg.type === 'start') {
+          currentLang = msg.lang || 'en-US';
+          shouldListen = true;
+          failures = 0;
+          startRecognition();
+        } else if (msg.type === 'stop') {
+          stopRecognition();
+        }
+      };
+
+      ws.onclose = (ev) => {
+        if (!disconnectedAt) disconnectedAt = Date.now();
+        setStatus('Disconnected', '');
+        // Replaced by a newer window, or the app is gone: do not linger in the background.
+        if (ev.code === 4000 || Date.now() - disconnectedAt > ORPHAN_MS) {
+          stopRecognition();
+          window.close();
+          return;
+        }
+        setTimeout(connectSocket, 500);
+      };
+    }
+
+    connectSocket();
+  </script>
+</body>
+
+</html>

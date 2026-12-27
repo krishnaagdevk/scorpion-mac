@@ -1,0 +1,409 @@
+/* First-run feature tour. Fills the main panel and looks like it: colours come from layout.css, and the
+   light theme's extras from light.css. */
+
+.onboarding {
+  position: fixed;
+  z-index: 1100;
+  box-sizing: border-box;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  color: var(--text);
+  background: var(--panel);
+  font-size: 12.5px;
+  line-height: 1.5;
+
+  &:not([hidden]) {
+    display: flex;
+  }
+
+  /* --- Steps on top, like the panel's tabs --- */
+  .onb-head,
+  .onb-actions {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 10px 0 12px;
+  }
+
+  .onb-head {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .onb-nav {
+    display: flex;
+    gap: 2px;
+    min-width: 0;
+    margin-right: auto;
+
+    button {
+      position: relative;
+      padding: 9px 9px 10px;
+      color: #cbd5e1;
+      background: none;
+      border: 0;
+      font: inherit;
+      font-weight: 600;
+
+      &:hover,
+      &[aria-current] {
+        color: #fff;
+      }
+
+      &[aria-current]::after {
+        content: "";
+        position: absolute;
+        inset: auto 9px -1px;
+        border-bottom: 2px solid var(--accent);
+      }
+    }
+  }
+
+  .onb-btn {
+    padding: 6px 14px;
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 8px;
+    font: inherit;
+    font-weight: 600;
+    white-space: nowrap;
+
+    &:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    &:disabled {
+      opacity: 0.4;
+    }
+  }
+
+  #onb-skip {
+    padding: 4px 9px;
+    background: none;
+    border-color: transparent;
+  }
+
+  .onb-primary {
+    min-width: 84px;
+    color: #e0f2fe;
+    background: rgba(14, 165, 233, 0.3);
+    border-color: rgba(56, 189, 248, 0.55);
+
+    &:hover:not(:disabled) {
+      background: rgba(14, 165, 233, 0.45);
+    }
+  }
+
+  :is(button, a):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+    border-radius: 8px;
+  }
+
+  .onb-actions {
+    padding-block: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  #onb-progress {
+    margin-right: auto;
+    color: var(--text-soft);
+  }
+
+  /* --- What it does, next to how it looks --- */
+  .onb-card {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 28px;
+    width: min(980px, 100%);
+    box-sizing: border-box;
+    margin: 0 auto;
+    padding: 14px 22px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
+  }
+
+  .onb-text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    margin-block: auto;
+
+    h2,
+    p {
+      margin: 0;
+    }
+
+    h2 {
+      color: #fff;
+      font-size: 19px;
+      line-height: 1.25;
+      text-wrap: balance;
+    }
+  }
+
+  #onb-list {
+    display: grid;
+    gap: 5px;
+    margin: 0;
+    padding-left: 16px;
+
+    li::marker {
+      color: var(--accent);
+    }
+  }
+
+  #onb-keys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    color: var(--text-soft);
+
+    &:empty {
+      display: none;
+    }
+
+    kbd {
+      margin-left: 3px;
+      padding: 2px 6px;
+      color: #cbd5e1;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 5px;
+      font: inherit;
+      font-size: 11px;
+    }
+  }
+
+  #onb-link {
+    text-decoration: none;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  /* --- The small app --- */
+  .onb-mock {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-block: auto;
+    padding: 14px;
+    background: linear-gradient(135deg, #38506b, #8d7f63);
+    border-radius: 14px;
+    font-size: 11.5px;
+    line-height: 1.4;
+
+    b {
+      color: #fff;
+    }
+  }
+
+  .onb-bar,
+  .onb-panel {
+    background: rgb(20, 24, 32);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+  }
+
+  .onb-bar {
+    align-self: center;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-weight: 600;
+
+    span:not(.onb-dot) {
+      padding: 2px 7px;
+      border-radius: 7px;
+    }
+  }
+
+  .onb-dot {
+    margin-right: 5px;
+    width: 6px;
+    height: 6px;
+    background: #34d399;
+    border-radius: 50%;
+  }
+
+  .onb-panel {
+    overflow: hidden;
+    border-color: var(--accent-line);
+    border-radius: 10px;
+  }
+
+  .onb-tabs {
+    display: flex;
+    gap: 14px;
+    padding: 0 12px;
+    color: #cbd5e1;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    font-weight: 600;
+
+    span {
+      padding: 6px 0;
+    }
+  }
+
+  [data-step] {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+    min-height: 124px;
+    box-sizing: border-box;
+    padding: 10px 12px;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  /* The control the step is about, and the tab it is in. */
+  .onb-lit,
+  .onb-mock:has([data-step="0"]:not([hidden])) :is([data-hl="listen"], [data-hl="menu"]),
+  .onb-mock:has([data-step="1"]:not([hidden])) :is([data-hl="listen"], [data-hl="ask"]),
+  .onb-mock:has([data-step="2"]:not([hidden])) [data-hl="shot"],
+  .onb-mock:has([data-step="4"]:not([hidden])) [data-hl="shot"] {
+    color: #fff;
+    background: rgba(250, 204, 21, 0.22);
+    box-shadow: 0 0 0 1.5px var(--accent);
+  }
+
+  .onb-mock:has(:is([data-step="1"], [data-step="2"]):not([hidden])) [data-tab="answers"],
+  .onb-mock:has(:is([data-step="0"], [data-step="3"]):not([hidden])) [data-tab="transcript"],
+  .onb-mock:has([data-step="4"]:not([hidden])) [data-tab="screenshots"],
+  .onb-mock [data-tab="profile"] {
+    color: #fff;
+    box-shadow: inset 0 -2px var(--accent);
+  }
+
+  .onb-mock:has([data-step="5"]:not([hidden])) [data-tab]:not([data-tab="profile"]),
+  .onb-mock:not(:has([data-step="5"]:not([hidden]))) [data-tab="profile"] {
+    display: none;
+  }
+
+  .onb-source,
+  .onb-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .onb-source,
+  .onb-bubble,
+  .onb-answer,
+  .onb-tile,
+  .onb-field {
+    padding: 7px 10px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 9px;
+  }
+
+  .onb-bubble {
+    align-self: flex-start;
+  }
+
+  .onb-answer {
+    background: rgba(14, 165, 233, 0.18);
+    border-color: rgba(56, 189, 248, 0.45);
+  }
+
+  :is(.onb-answer, .onb-tile) b {
+    display: block;
+  }
+
+  .onb-note {
+    color: var(--text-soft);
+  }
+
+  .onb-tile,
+  .onb-field {
+    flex: 1;
+  }
+
+  .onb-tiles {
+    align-items: stretch;
+  }
+
+  .onb-lit {
+    padding: 4px 8px;
+    border-radius: 7px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .onb-wave {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    margin-left: auto;
+
+    i {
+      width: 2px;
+      height: 6px;
+      background: #34d399;
+      border-radius: 1px;
+
+      &:nth-child(even) {
+        height: 12px;
+      }
+    }
+  }
+
+  .onb-thumb {
+    display: grid;
+    align-content: center;
+    gap: 4px;
+    width: 58px;
+    height: 38px;
+    padding: 0 8px;
+    box-sizing: border-box;
+    background: #e2e8f0;
+    border-radius: 6px;
+
+    i {
+      height: 3px;
+      background: #64748b;
+      border-radius: 2px;
+
+      &:first-child {
+        width: 60%;
+        background: #0284c7;
+      }
+    }
+  }
+
+  .onb-off {
+    opacity: 0.3;
+  }
+
+  @media (max-width: 680px), (max-height: 300px) {
+    .onb-card {
+      grid-template-columns: minmax(0, 1fr);
+      padding-inline: 16px;
+    }
+
+    .onb-mock {
+      display: none;
+    }
+
+    .onb-nav button {
+      padding-inline: 6px;
+
+      &[aria-current]::after {
+        inset-inline: 6px;
+      }
+    }
+  }
+}

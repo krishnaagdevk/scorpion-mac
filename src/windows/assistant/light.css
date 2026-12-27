@@ -1,0 +1,128 @@
+/* Light theme, the parts that need more than the variables in layout.css. Colours from OpenCluely's
+   Electron windows: black glass, #4caf50, and an edge in the message's own colour. */
+
+body.theme-light {
+  /* The screen behind can be white, so all text carries its own shade. */
+  .control-bar,
+  .main-panel,
+  .settings-panel,
+  .license-overlay,
+  .onboarding,
+  .system-checks-modal {
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+  }
+
+  /* What fills the panel is glass too, so what it covers must not show through. */
+  &:has(:is(#settings-panel, .license-overlay, .onboarding, .system-checks-modal):not(.hidden, [hidden])) .main-panel,
+  &:has(:is(.license-overlay, .onboarding):not(.hidden, [hidden])) .status-text {
+    visibility: hidden;
+  }
+
+  .main-panel :is(.tab, .answer-badge-title, .mini-copy-btn, .filter-pill, .card-time, .card-num, .delete-card-btn) {
+    color: #ececec;
+  }
+
+  /* --- Answers --- */
+  #qa-feed .identified-question-card {
+    background-color: rgba(255, 152, 0, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-left: 3px solid #ff9800;
+    border-radius: 8px 8px 0 0;
+  }
+
+  #qa-feed .teleprompter-answer-container {
+    background-color: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-left: 3px solid #4caf50;
+    border-radius: 0 0 8px 8px;
+  }
+
+  #qa-feed .teleprompter-say-card {
+    background: rgba(76, 175, 80, 0.18);
+    border: 1px solid rgba(76, 175, 80, 0.45);
+  }
+
+  #qa-feed :is(.say-label, .say-badge, .bullet-text .keyword-highlight, .teleprompter-section-header) {
+    color: var(--accent-soft);
+  }
+
+  #qa-feed .say-badge {
+    background: rgba(0, 0, 0, 0.3);
+  }
+
+  #qa-feed .bullet-glow {
+    background: #4caf50;
+  }
+
+  #qa-feed .qa-code-block {
+    background: rgba(0, 0, 0, 0.45);
+    border-color: rgba(255, 255, 255, 0.14);
+  }
+
+  #qa-feed .qa-code-block .code-header {
+    background: rgba(0, 0, 0, 0.35);
+  }
+
+  #qa-feed :is(.card-tag, .card-type-badge, .card-confidence-badge, .code-lang-pill, .translate-lang-pill, .mini-copy-btn, .copy-code-btn) {
+    color: #ececec;
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.18);
+  }
+
+  #qa-feed .translate-lang-pill.active,
+  .filter-pill.active {
+    color: #fff;
+    background: rgba(76, 175, 80, 0.4);
+    border-color: rgba(76, 175, 80, 0.7);
+  }
+
+  /* --- Transcript: blue for the app and screenshots, orange for people, green for answers --- */
+  .chat-message {
+    border-color: rgba(255, 255, 255, 0.14);
+    border-left: 3px solid #2196f3;
+    background-color: rgba(33, 150, 243, 0.1);
+  }
+
+  .chat-message:is(.voice-message, .voice-mic-message, .voice-system-message) {
+    border-left-color: #ff9800;
+    background-color: rgba(255, 152, 0, 0.1);
+  }
+
+  .chat-message.ai-response-message {
+    border-left-color: #4caf50;
+    background-color: rgba(76, 175, 80, 0.1);
+  }
+
+  .chat-message .message-content {
+    background: none;
+    border: 0;
+  }
+
+  .message-content :is(strong, .key-points) {
+    color: #fff;
+    background: none;
+  }
+
+  .message-copy-btn {
+    color: #ececec;
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.18);
+  }
+
+  /* --- Main actions --- */
+  .main-panel :is(.qa-ask-send, .chat-manual-send, #shots-send),
+  #settings-panel .settings-primary,
+  .onboarding .onb-primary,
+  .license-overlay .license-primary {
+    color: #fff;
+    background: rgba(56, 142, 60, 0.85);
+    border-color: rgba(76, 175, 80, 0.9);
+  }
+
+  .main-panel :is(.qa-ask-send, .chat-manual-send, #shots-send):hover:not(:disabled),
+  #settings-panel .settings-primary:hover:not(:disabled),
+  .onboarding .onb-primary:hover:not(:disabled),
+  .license-overlay .license-primary:hover:not(:disabled) {
+    background: #388e3c;
+  }
+}

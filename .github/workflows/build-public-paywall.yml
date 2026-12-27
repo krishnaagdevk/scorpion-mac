@@ -1,0 +1,58 @@
+name: Build (Public / With Paywall)
+
+on:
+  workflow_dispatch:
+    inputs:
+      license_server_url:
+        description: 'License server URL (optional if SCORPION_LICENSE_SERVER_URL secret is set)'
+        required: false
+        type: string
+      license_public_key:
+        description: 'License Ed25519 public key (optional if SCORPION_LICENSE_PUBLIC_KEY secret is set)'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            # portable InterviewNote.exe + InterviewNote-Setup.exe (NSIS), lock ON
+            cmd: npm run build:win:public -- --publish never && npm run build:installer -- --license=public --publish never
+            files: dist/InterviewNote*.exe
+          - os: macos-15-intel
+            # one dmg each for Apple Silicon and Intel, lock ON. Built on Intel: GitHub often has no Apple Silicon Mac free
+            cmd: npm run build:mac:public -- dmg --arm64 --x64 --publish never
+            files: dist/*.dmg
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: |
+          if [ -z "$SCORPION_LICENSE_SERVER_URL" ] || [ -z "$SCORPION_LICENSE_PUBLIC_KEY" ]; then
+            echo "Error: SCORPION_LICENSE_SERVER_URL and SCORPION_LICENSE_PUBLIC_KEY must be set via repository secrets or workflow inputs."
+            exit 1
+          fi
+          if [ -z "$CSC_LINK" ]; then unset CSC_LINK CSC_KEY_PASSWORD; fi
+          ${{ matrix.cmd }}
+        shell: bash
+        env:
+          SCORPION_LICENSE_SERVER_URL: ${{ inputs.license_server_url || secrets.SCORPION_LICENSE_SERVER_URL }}
+          SCORPION_LICENSE_PUBLIC_KEY: ${{ inputs.license_public_key || secrets.SCORPION_LICENSE_PUBLIC_KEY }}
+          # Optional. Empty = unsigned build. See docs/SIGNING.md.
+          CSC_LINK: ${{ runner.os == 'macOS' && secrets.MAC_CSC_LINK || secrets.WIN_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ runner.os == 'macOS' && secrets.MAC_CSC_KEY_PASSWORD || secrets.WIN_CSC_KEY_PASSWORD }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sidenote-public-${{ matrix.os }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error
