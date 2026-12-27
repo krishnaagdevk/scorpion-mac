@@ -21,7 +21,7 @@ test('keyboard shortcuts include togglePointerVisibility with Alt+Shift+M', () =
   assert.equal(getKeyboardShortcutById('togglePointerVisibility').accelerator, 'Alt+Shift+M');
 });
 
-test('createWindowController initializes with stealth pointer mode by default', () => {
+test('createWindowController starts with the normal mouse pointer', () => {
   const sentEvents = [];
   const registeredShortcuts = {};
 
@@ -52,33 +52,34 @@ test('createWindowController initializes with stealth pointer mode by default', 
     sendToRenderer: (channel, data) => sentEvents.push({ channel, data })
   });
 
-  // Default mode should be 'stealth'
-  assert.equal(controller.getPointerMode(), 'stealth');
-
-  // Toggle should switch to the normal pointer
-  const toggleRes1 = controller.togglePointerVisibility();
-  assert.equal(toggleRes1.mode, 'system');
+  // The normal pointer until the user asks for the hidden one
   assert.equal(controller.getPointerMode(), 'system');
 
-  // Toggle again should switch back to 'stealth'
-  const toggleRes2 = controller.togglePointerVisibility();
-  assert.equal(toggleRes2.mode, 'stealth');
+  // Toggle should switch to the hidden pointer
+  const toggleRes1 = controller.togglePointerVisibility();
+  assert.equal(toggleRes1.mode, 'stealth');
   assert.equal(controller.getPointerMode(), 'stealth');
+
+  // Toggle again should switch back to the normal one
+  const toggleRes2 = controller.togglePointerVisibility();
+  assert.equal(toggleRes2.mode, 'system');
+  assert.equal(controller.getPointerMode(), 'system');
 
   // Explicit setPointerMode
   controller.setPointerMode('system');
   assert.equal(controller.getPointerMode(), 'system');
 
-  // Invalid mode should fallback to stealth
+  // Invalid mode should fall back to the normal pointer
+  controller.setPointerMode('stealth');
   controller.setPointerMode('unknown-invalid');
-  assert.equal(controller.getPointerMode(), 'stealth');
+  assert.equal(controller.getPointerMode(), 'system');
 
   // Verify IPC events were sent to renderer
   const pointerEvents = sentEvents.filter((e) => e.channel === 'set-pointer-visibility');
   assert.ok(pointerEvents.length >= 3);
   const lastEvent = pointerEvents[pointerEvents.length - 1];
-  assert.equal(lastEvent.data.mode, 'stealth');
-  assert.equal(lastEvent.data.isStealth, true);
+  assert.equal(lastEvent.data.mode, 'system');
+  assert.equal(lastEvent.data.isSystem, true);
   assert.equal(lastEvent.data.isHidden, false);
 
   // Verify shortcut registration
@@ -138,7 +139,10 @@ test('StealthCursor client module handles mock DOM and mode transitions', async 
       onModeChange: (m) => modeChanges.push(m)
     });
 
-    assert.equal(client.getMode(), 'stealth');
+    assert.equal(client.getMode(), 'system');
+    assert.ok(!mockDocEl.classList.contains('stealth-cursor-mode'));
+
+    client.setMode('stealth');
     assert.ok(mockDocEl.classList.contains('stealth-cursor-mode'));
     assert.ok(!mockCursorEl.classList.contains('cursor-hidden'));
 

@@ -1,3 +1,4 @@
+import { createEchoGate } from "./echo-gate.js";
 import { normalizeSource } from "./source-state.js";
 
 const TARGET_SAMPLE_RATE = 16000;
@@ -26,6 +27,18 @@ export async function findAudioDriver(mediaDevices = navigator.mediaDevices) {
   );
 }
 
+// The driver only hears what the Mac plays into it: through the combined output, or one made by hand.
+// With the sound going anywhere else it records pure silence, without any error.
+const ROUTED_OUTPUT = /interviewnote|multi-output|aggregate|blackhole/i;
+
+export async function isSoundRouted(mediaDevices = navigator.mediaDevices) {
+  const devices = await mediaDevices.enumerateDevices();
+  const output = devices.find(
+    ({ kind, deviceId }) => kind === "audiooutput" && deviceId === "default",
+  );
+  return !output?.label || ROUTED_OUTPUT.test(output.label);
+}
+
 export function getAudioDriverStream(
   { deviceId },
   mediaDevices = navigator.mediaDevices,
@@ -48,6 +61,7 @@ export function createAudioPipeline({ sendAudioChunk, addMonitorLog }) {
     system: { chunks: [], length: 0 },
   };
   const audioChunkCounters = { mic: 0, system: 0 };
+  let echoGate = null; // on only while the host is heard through the audio driver
 
   function convertToPCM16(float32Data) {
     const int16Data = new Int16Array(float32Data.length);
@@ -167,6 +181,14 @@ export function createAudioPipeline({ sendAudioChunk, addMonitorLog }) {
 
   function resetSourceSampleQueue(source) {
     const resolvedSource = normalizeSource(source);
+    if (resolvedSource === "mic") {
+      echoGate?.reset();
+    } else if (echoGate) {
+      // Without the host there is no echo to judge by. The mic may still be on: send what was held.
+      const held = echoGate.flush();
+      echoGate = null;
+      held.forEach((frame) => deliverFrame("mic", frame));
+    }
     sourceSampleQueues[resolvedSource] = { chunks: [], length: 0 };
   }
 
@@ -214,6 +236,15 @@ export function createAudioPipeline({ sendAudioChunk, addMonitorLog }) {
     }
 
     const resolvedSource = normalizeSource(source);
+    if (echoGate && resolvedSource === "mic") {
+      echoGate.filter(floatSamples).forEach((frame) => deliverFrame("mic", frame));
+      return;
+    }
+    echoGate?.hear(floatSamples);
+    deliverFrame(resolvedSource, floatSamples);
+  }
+
+  function deliverFrame(resolvedSource, floatSamples) {
     const pcm = convertToPCM16(floatSamples);
     sendAudioChunk(resolvedSource, pcm.buffer);
     audioChunkCounters[resolvedSource] += 1;
@@ -245,6 +276,19 @@ export function createAudioPipeline({ sendAudioChunk, addMonitorLog }) {
       const tailFrame = pullSourceSamples(resolvedSource, queue.length);
       sendPcmFrame(resolvedSource, tailFrame);
     }
+
+    if (flushPartial && resolvedSource === "mic") {
+      echoGate?.flush().forEach((frame) => deliverFrame("mic", frame));
+    }
+  }
+
+  function pushSamples(source, samples) {
+    appendSourceSamples(source, samples);
+    drainSourceSampleQueue(source);
+  }
+
+  function startEchoGate() {
+    echoGate = createEchoGate();
   }
 
   async function buildAudioProcessor(context, stream, source, activeCheck) {
@@ -290,8 +334,7 @@ export function createAudioPipeline({ sendAudioChunk, addMonitorLog }) {
           context.sampleRate,
           TARGET_SAMPLE_RATE,
         );
-        appendSourceSamples(source, normalizedChunk);
-        drainSourceSampleQueue(source);
+        pushSamples(source, normalizedChunk);
       } catch (error) {
         addMonitorLog(
           "error",
@@ -356,6 +399,9 @@ export function createAudioPipeline({ sendAudioChunk, addMonitorLog }) {
     getAudioDriverStream,
     getSystemAudioStream,
     isLikelyCameraTrack,
+    isSoundRouted,
+    pushSamples,
+    startEchoGate,
     resetChunkCounter,
     resetSourceSampleQueue,
     stopAudioResources,

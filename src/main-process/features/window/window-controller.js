@@ -37,7 +37,7 @@ function createWindowController({
   let lastRecoveryReloadAt = 0;
   let activeWindowOpacityLevel = DEFAULT_WINDOW_OPACITY_LEVEL;
   let clickThroughEnabled = false;
-  let pointerMode = 'stealth'; // 'stealth' (default: hidden from share, visible to user) | 'hidden' (hidden from both) | 'system' (standard)
+  let pointerMode = 'system'; // 'system' (default: the normal pointer) | 'stealth' (the app's own) | 'hidden' (none)
   let pointerOnWholeScreen = false;
   const screenPointer = createScreenPointer((active) => {
     pointerOnWholeScreen = active;
@@ -245,6 +245,7 @@ function createWindowController({
       minWidth: WINDOW_MIN_WIDTH,
       minHeight: WINDOW_MIN_HEIGHT,
       hideFromScreenCapture: appEnvironment.hideFromScreenCapture,
+      onPermissionPrompt: () => setPointerMode('system'),
       initialOpacity: launchHidden ? getStealthWindowOpacity() : getVisibleWindowOpacity(),
       launchHidden,
       nodeEnv: appEnvironment.nodeEnv
@@ -653,7 +654,7 @@ function createWindowController({
     if (validModes.includes(mode)) {
       pointerMode = mode;
     } else {
-      pointerMode = 'stealth';
+      pointerMode = 'system';
     }
 
     screenPointer?.set(pointerMode === 'stealth' && !phoneMode);

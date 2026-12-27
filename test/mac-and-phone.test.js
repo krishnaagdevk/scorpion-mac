@@ -133,3 +133,16 @@ test("on a Mac the app says it is visible in screen sharing", async () => {
   const html = require("node:fs").readFileSync(require("node:path").join(__dirname, "../src/windows/assistant/renderer.html"), "utf8");
   assert.match(html, /id="mac-share-banner"/);
 });
+
+test("on the driver path, it is noticed when the Mac's sound does not go to the driver", async () => {
+  const { isSoundRouted } = await import("../src/windows/assistant/renderer/features/stt/audio-pipeline.js");
+  const output = (label) => ({
+    enumerateDevices: async () => [{ kind: "audiooutput", deviceId: "default", label }],
+  });
+  assert.equal(await isSoundRouted(output("Default - Built-in Output (Built-in)")), false);
+  assert.equal(await isSoundRouted(output("Default - External Headphones (Built-in)")), false);
+  assert.equal(await isSoundRouted(output("Default - Speakers + InterviewNote (Virtual)")), true);
+  assert.equal(await isSoundRouted(output("Default - Multi-Output Device (Aggregate)")), true);
+  // Nothing to judge by: better no warning than a wrong one.
+  assert.equal(await isSoundRouted({ enumerateDevices: async () => [] }), true);
+});

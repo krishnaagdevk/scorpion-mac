@@ -19,6 +19,12 @@ function layoutText(blocks = []) {
   return lines.map((line) => ' '.repeat(Math.round((line.x0 - left) / charWidth)) + line.text).join('\n');
 }
 
+// Screen text is small for OCR, so the picture is enlarged first. A Retina picture already has twice
+// the pixels, and enlarging it three times again only made reading slower, not better.
+function ocrScale(screenScale) {
+  return screenScale >= 2 ? 2 : 3;
+}
+
 function createScreenSelect({
   app,
   getMainWindow,
@@ -73,8 +79,7 @@ function createScreenSelect({
       width: Math.round(width * scale),
       height: Math.round(height * scale)
     });
-    // Screen text is small for OCR; three times the size reads far better.
-    const image = crop.resize({ width: crop.getSize().width * 3, quality: 'best' }).toPNG();
+    const image = crop.resize({ width: crop.getSize().width * ocrScale(scale), quality: 'best' }).toPNG();
     const worker = await getWorker();
     const { data } = await worker.recognize(image, {}, { blocks: true });
     return layoutText(data.blocks);
@@ -99,6 +104,7 @@ function createScreenSelect({
 
   function toggle() {
     if (layer) return close();
+    getWorker().catch(() => {}); // start the reader while the box is being dragged
     display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
     const win = new BrowserWindow({
       ...display.bounds,
@@ -116,6 +122,9 @@ function createScreenSelect({
     });
     layer = win;
     win.setContentProtection(isHiddenFromCapture());
+    if (process.platform === 'darwin') {
+      win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
+    }
     win.loadFile(path.join(__dirname, '../../../windows/select/index.html'), {
       query: { ownPointer: hasOwnPointer() ? '1' : '' }
     });
@@ -132,4 +141,4 @@ function createScreenSelect({
   return { toggle, close };
 }
 
-module.exports = { createScreenSelect, layoutText };
+module.exports = { createScreenSelect, layoutText, ocrScale };

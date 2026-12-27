@@ -482,6 +482,8 @@ export function createTranscriptionManager({
     const calledOff = () => attempt !== startAttempts.system;
     let stream = null;
     let context = null;
+    let unrouted = false;
+    let usesDriver = false;
 
     try {
       const driver = await audioPipeline.findAudioDriver?.().catch(() => null);
@@ -492,8 +494,10 @@ export function createTranscriptionManager({
       if (calledOff()) return;
 
       if (result?.useAudioDriver) {
+        usesDriver = true;
         addMonitorLog("info", "audio-driver", `Using ${driver.label}`, "system");
         stream = await audioPipeline.getAudioDriverStream(driver);
+        unrouted = !(await audioPipeline.isSoundRouted().catch(() => true));
       } else {
         const sources = await window.electronAPI.getDesktopSources();
         if (!sources || sources.length === 0)
@@ -521,6 +525,8 @@ export function createTranscriptionManager({
       context = new AudioContext({ sampleRate: 16000 });
       await context.resume();
       resetSourceSampleQueue("system");
+      // The mic hears the speakers, and only here is there a copy of them to tell that apart.
+      if (usesDriver) audioPipeline.startEchoGate();
       const processor = await buildAudioProcessor(
         context,
         stream,
@@ -537,6 +543,13 @@ export function createTranscriptionManager({
       addChatMessage("system", "Listening to host audio...");
       showFeedback("System audio on", "success");
       addMonitorLog("info", "source-active", "Host source active", "system");
+      if (unrouted) {
+        const warning =
+          "Host hears nothing: the Mac's sound is not going to BlackHole. Run ./setup-mac-audio.sh, or choose your Multi-Output Device as the sound output.";
+        addChatMessage("system", warning);
+        showFeedback("Host: sound not routed", "error");
+        addMonitorLog("warn", "sound-not-routed", warning, "system");
+      }
     } catch (error) {
       if (calledOff()) return stopAudioResources(context, stream, null);
       console.error("Failed to start system audio:", error);

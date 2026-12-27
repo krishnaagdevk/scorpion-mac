@@ -292,7 +292,12 @@ async function startApplication() {
 
   // Shortcuts have no page to answer to, so a missing macOS permission is said in a dialog.
   const allowScreen = () =>
-    ensureScreenAccess({ systemPreferences, desktopCapturer }).catch((error) => {
+    ensureScreenAccess({
+      systemPreferences,
+      desktopCapturer,
+      // Permissions are given with the normal mouse pointer.
+      onPrompt: () => windowController.setPointerMode("system"),
+    }).catch((error) => {
       dialog.showMessageBox({ type: "warning", message: error.message }).catch(() => {});
       throw error;
     });

@@ -32,6 +32,7 @@ function createAssistantWindow({
   initialOpacity,
   launchHidden,
   nodeEnv,
+  onPermissionPrompt,
 }) {
   console.log("Creating assistant window...");
   const { width, height } = screen.getPrimaryDisplay().workAreaSize;
@@ -50,6 +51,10 @@ function createAssistantWindow({
   console.log(`Window position: ${x}, ${y}, size: ${winWidth}x${winHeight}`);
 
   const appIconPath = path.join(__dirname, "../../../assets/icon.ico");
+
+  // Before the window is made: macOS never lets a window of an app that is in the Dock at that moment
+  // over another app's full screen (Chrome, Safari), whatever is set on it afterwards.
+  if (process.platform === "darwin") app.setActivationPolicy("accessory");
 
   const mainWindow = new BrowserWindow({
     width: winWidth,
@@ -105,7 +110,7 @@ function createAssistantWindow({
       console.log("Permission requested:", permission);
       if (
         details?.mediaTypes?.includes("audio") &&
-        !(await ensureMicrophoneAccess({ systemPreferences }).catch(() => false))
+        !(await ensureMicrophoneAccess({ systemPreferences, onPrompt: onPermissionPrompt }).catch(() => false))
       ) {
         console.log("macOS denied the microphone");
         return callback(false);

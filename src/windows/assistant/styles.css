@@ -641,6 +641,81 @@ body.theme-dark .streaming-cursor {
   opacity: 1;
 }
 
+/* The popup that names the pointer shortcut while the normal mouse pointer is on. It stays until closed. */
+.pointer-hint {
+  position: fixed;
+  bottom: 14px;
+  left: 50%;
+  transform: translate(-50%, 8px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 24px);
+  padding: 7px 12px;
+  background: rgba(12, 12, 12, 0.88);
+  border: 1px solid rgba(76, 175, 80, 0.55);
+  border-radius: 999px;
+  color: #ececec;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s;
+  pointer-events: none;
+  z-index: 1000;
+}
+
+.pointer-hint.show {
+  pointer-events: auto;
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+
+.pointer-hint-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #4caf50;
+}
+
+.pointer-hint-close {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  padding: 0;
+  background: rgba(255, 255, 255, 0.08);
+  border: 0;
+  border-radius: 50%;
+  color: #ececec;
+  font-size: 9px;
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+  transition: background 0.15s ease;
+}
+
+.pointer-hint-close:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.pointer-hint-keys {
+  display: flex;
+  gap: 3px;
+}
+
+.pointer-hint kbd {
+  padding: 1px 6px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 4px;
+  font: inherit;
+  font-size: 10px;
+}
+
 /* COMPACT ACTION BUTTONS */
 .action-buttons {
   display: flex;

@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="paywall.css" />
     <link rel="stylesheet" href="tools.css" />
     <link rel="stylesheet" href="light.css" />
+    <script src="mac-keys.js"></script>
     <script src="tauri-bridge.js"></script>
   </head>
   <body class="theme-dark">
@@ -712,6 +713,13 @@
           </div>
         </section>
       </main>
+
+      <div id="pointer-hint" class="pointer-hint" role="status">
+        <span class="pointer-hint-dot" aria-hidden="true"></span>
+        <span id="pointer-hint-text"></span>
+        <span class="pointer-hint-keys"><kbd>Alt</kbd><kbd>Shift</kbd><kbd>M</kbd></span>
+        <button type="button" id="pointer-hint-close" class="pointer-hint-close" aria-label="Close">&#x2715;</button>
+      </div>
 
       <!-- Hidden status text for feedback -->
       <div id="status-text" class="status-text" style="display: none">
@@ -1882,7 +1890,7 @@
           </button>
           <button
             id="source-mic-toggle"
-            class="source-toggle source-mic selected"
+            class="source-toggle source-mic"
             type="button"
           >
             Me
@@ -2052,7 +2060,7 @@
         <button id="pin-btn" class="" type="button" aria-pressed="false">
           <span>Stay above other pinned windows</span>
         </button>
-        <button id="pointer-stealth-pill" type="button" aria-pressed="true">
+        <button id="pointer-stealth-pill" type="button" aria-pressed="false">
           <span>Hidden mouse pointer</span><kbd>Alt+⇧+M</kbd>
         </button>
         <button id="clear-btn" class="needs-pass" type="button">
