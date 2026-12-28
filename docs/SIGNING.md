@@ -72,6 +72,18 @@ microphone entitlement (`build/entitlements.mac.plist`). Set `CSC_LINK` / `CSC_K
 Developer ID certificate and notarize (`APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`),
 then `npm run build:mac`. This path is configured but has not been run on a Mac.
 
+### Free: keep permissions across rebuilds
+
+Without a certificate every build has a new signature, so macOS treats it as a different app: Screen
+Recording still looks switched on, but no longer counts. A self-made certificate avoids that. It does not
+remove the "unidentified developer" warning.
+
+1. On the build Mac: **Keychain Access > Certificate Assistant > Create a Certificate**. Name
+   `InterviewNote Signing`, type **Self Signed Root**, certificate type **Code Signing**.
+2. Build with `MAC_SIGN_IDENTITY="InterviewNote Signing" ./script.sh`, always with the same certificate.
+   Keep a private backup of it; never commit it.
+3. Install the build, remove the old InterviewNote entry under Screen Recording, and allow it once more.
+
 ## Notes
 
 - The Windows build is a portable `.exe`; signing it is still worthwhile. Consider the NSIS installer

@@ -102,7 +102,10 @@ function createSttService({
     return { success: true };
   }
 
+  // Only for the older capture path, which has no computer audio on a Mac. There, listing the screens
+  // would do nothing but bring up the Screen Recording prompt again.
   async function getDesktopSources() {
+    if (process.platform === "darwin") return [];
     try {
       const sources = await desktopCapturer.getSources({ types: ["screen"] });
       return sources.map((source) => ({ id: source.id, name: source.name }));

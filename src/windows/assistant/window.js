@@ -3,6 +3,7 @@ const path = require("path");
 const { BrowserWindow, desktopCapturer, systemPreferences } = require("electron");
 const {
   ensureMicrophoneAccess,
+  hostAudioStreams,
 } = require("../../main-process/shared/mac-support");
 
 // Sandboxed preloads cannot require sibling files, so use the esbuild bundle.
@@ -132,11 +133,9 @@ function createAssistantWindow({
   // System ("Host") audio: answer getDisplayMedia with loopback audio (Windows, macOS 13+).
   // The video track is never used; the renderer stops it immediately.
   mainWindow.webContents.session.setDisplayMediaRequestHandler(
-    async (_request, callback) => {
+    async (request, callback) => {
       try {
-        const sources = await desktopCapturer.getSources({ types: ["screen"] });
-        if (!sources.length) return callback({});
-        callback({ video: sources[0], audio: "loopback" });
+        callback(await hostAudioStreams({ frame: request.frame, desktopCapturer }));
       } catch (error) {
         console.error("Display media request failed:", error.message);
         callback({});

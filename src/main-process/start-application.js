@@ -28,7 +28,12 @@ const {
 const { createAssistantWindow } = require("../windows/assistant/window");
 const { createScreenPointer } = require("./features/window/screen-pointer");
 const { createScreenSelect } = require("./features/window/screen-select");
-const { addUserToolsToPath, ensureScreenAccess } = require("./shared/mac-support");
+const {
+  SCREEN_DENIED_HELP,
+  SCREEN_SETTINGS_URL,
+  addUserToolsToPath,
+  ensureScreenAccess,
+} = require("./shared/mac-support");
 const { createSafeSender } = require("./shared/safe-send");
 const { createSecureIpc } = require("./shared/secure-ipc");
 const { createGeminiRuntime } = require("./features/assistant/gemini-runtime");
@@ -291,14 +296,30 @@ async function startApplication() {
   });
 
   // Shortcuts have no page to answer to, so a missing macOS permission is said in a dialog.
+  // macOS shows its own prompt once per run; a permission given meanwhile only counts after a restart.
+  let askedForScreen = false;
   const allowScreen = () =>
     ensureScreenAccess({
+      ask: !askedForScreen,
       systemPreferences,
       desktopCapturer,
       // Permissions are given with the normal mouse pointer.
-      onPrompt: () => windowController.setPointerMode("system"),
+      onPrompt: () => {
+        askedForScreen = true;
+        windowController.setPointerMode("system");
+      },
     }).catch((error) => {
-      dialog.showMessageBox({ type: "warning", message: error.message }).catch(() => {});
+      dialog
+        .showMessageBox({
+          type: "warning",
+          message: error.message,
+          detail: SCREEN_DENIED_HELP,
+          buttons: ["Open Settings", "Close"],
+          defaultId: 0,
+          cancelId: 1,
+        })
+        .then(({ response }) => response === 0 && shell.openExternal(SCREEN_SETTINGS_URL))
+        .catch(() => {});
       throw error;
     });
 

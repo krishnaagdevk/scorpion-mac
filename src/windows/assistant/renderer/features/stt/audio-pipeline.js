@@ -126,7 +126,7 @@ export function createAudioPipeline({ sendAudioChunk, addMonitorLog }) {
     return label.includes("camera") || label.includes("webcam");
   }
 
-  async function getSystemAudioStream(sourceId) {
+  async function getSystemAudioStream() {
     // Preferred: main process answers with loopback audio (see window.js).
     try {
       const stream = await navigator.mediaDevices.getDisplayMedia({
@@ -146,6 +146,13 @@ export function createAudioPipeline({ sendAudioChunk, addMonitorLog }) {
       );
     }
 
+    const [source] = (await window.electronAPI.getDesktopSources()) || [];
+    if (!source) {
+      throw new Error(
+        "Computer audio is not available. On a Mac, allow InterviewNote in System Settings > Privacy & Security > Screen & System Audio Recording, then reopen it.",
+      );
+    }
+    const sourceId = source.id;
     const mandatoryConstraints = {
       audio: {
         mandatory: {

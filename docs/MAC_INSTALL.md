@@ -33,9 +33,11 @@ Then open the app normally.
 
 - **Microphone**: for live transcription.
 - **Screen Recording** (System Settings → Privacy & Security → Screen Recording): for screenshots.
-  Quit and reopen InterviewNote after enabling it.
+  Quit and reopen InterviewNote after enabling it. If it is on but macOS still asks (after an update),
+  remove InterviewNote from the list with the minus button and add it again.
 
-- **Computer audio** (macOS 13 and later): for the Host side of the transcription.
+- **Computer audio** (macOS 13 and later): for the Host side of the transcription. From macOS 14.2 it is
+  listed as **System Audio Recording Only** and does not need Screen Recording.
 
 Live transcription also needs **Google Chrome**.
 

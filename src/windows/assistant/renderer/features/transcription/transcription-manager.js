@@ -346,8 +346,8 @@ export function createTranscriptionManager({
     return audioPipeline.isLikelyCameraTrack(trackLabel);
   }
 
-  async function getSystemAudioStream(sourceId) {
-    return audioPipeline.getSystemAudioStream(sourceId);
+  async function getSystemAudioStream() {
+    return audioPipeline.getSystemAudioStream();
   }
 
   function resetSourceSampleQueue(source) {
@@ -499,17 +499,7 @@ export function createTranscriptionManager({
         stream = await audioPipeline.getAudioDriverStream(driver);
         unrouted = !(await audioPipeline.isSoundRouted().catch(() => true));
       } else {
-        const sources = await window.electronAPI.getDesktopSources();
-        if (!sources || sources.length === 0)
-          throw new Error("No desktop sources found");
-        if (calledOff()) return;
-        addMonitorLog(
-          "info",
-          "desktop-source",
-          `Using desktop source: ${sources[0].name || sources[0].id}`,
-          "system",
-        );
-        stream = await getSystemAudioStream(sources[0].id);
+        stream = await getSystemAudioStream();
       }
       if (calledOff()) return stopAudioResources(context, stream, null);
 

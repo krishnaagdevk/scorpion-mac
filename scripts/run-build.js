@@ -11,6 +11,9 @@ const os = require('os');
 
 const env = { ...process.env };
 delete env.ELECTRON_RUN_AS_NODE;
+// adhoc-sign-mac.js signs with this certificate. electron-builder must not sign again over it: its hardened
+// runtime does not start with a certificate that is not from Apple.
+if (env.MAC_SIGN_IDENTITY) env.CSC_IDENTITY_AUTO_DISCOVERY = 'false';
 
 const licenseArg = process.argv.slice(2).find((a) => a.startsWith('--license='));
 const licenseMode = licenseArg ? licenseArg.split('=')[1] : 'internal';
