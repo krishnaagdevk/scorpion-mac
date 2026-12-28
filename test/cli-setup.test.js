@@ -138,6 +138,8 @@ test("failures are retried and logged, and do not stop the other tools", async (
     ...log,
     dataDir,
     retryDelayMs: 1,
+    findBrowser: () => "browser", // never install on the computer that runs the test
+    needed: false,
     installNodeJs: async () => ({ success: false, error: "no network" }),
     isInstalled: async () => false,
     ensureReady: async () =>

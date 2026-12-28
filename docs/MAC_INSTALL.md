@@ -11,6 +11,28 @@ you trust it. It needs **macOS 12 or later**. Use the `.dmg` that matches your M
 (The public build has no `-personal` in the name. To make both files yourself: `npm ci`, then
 `npm run build:mac:all`; they appear in `dist/`.)
 
+## Easiest: one command, every Mac
+
+In Terminal, from the folder with `install-mac.sh`:
+
+```bash
+bash install-mac.sh                 # downloads the right file for this Mac
+bash install-mac.sh some-file.dmg   # or uses a file you already have
+```
+
+It checks the app, puts it in Applications and starts it without the "Apple could not verify" warning, which
+on macOS 15 and later (every M4 Mac) cannot be passed with right-click > Open.
+
+## Installed by itself
+
+On its first start InterviewNote installs what is missing: OpenCode, Antigravity (you pick a Google account),
+Google Chrome when there is no Chrome, Chromium or Edge, and on macOS 12 the BlackHole audio driver (its
+installer asks for your password, then restart the Mac). macOS lets nobody automate its permission
+questions: allow the microphone, computer audio and Screen Recording when asked. What happened is written
+to `~/Library/Application Support/scorpion/cli-setup.log`.
+
+## By hand
+
 Open the `.dmg` and drag **InterviewNote** into **Applications**.
 
 ## First launch — pick one method
@@ -39,7 +61,7 @@ Then open the app normally.
 - **Computer audio** (macOS 13 and later): for the Host side of the transcription. From macOS 14.2 it is
   listed as **System Audio Recording Only** and does not need Screen Recording.
 
-Live transcription also needs **Google Chrome**.
+Live transcription also needs **Google Chrome**, see above.
 
 ## iPhone and iPad
 
@@ -58,7 +80,7 @@ your own Wi-Fi or the iPhone's hotspot, not on public Wi-Fi.
 ## Computer audio on macOS 12
 
 macOS 12 has no way for an app to hear other apps. The free [BlackHole](https://existential.audio/blackhole/)
-driver adds one. From the source folder, run `./setup-mac-audio.sh`; `./setup-mac-audio.sh --undo` puts the
+driver adds one. InterviewNote opens its installer on the first start. To do it yourself, from the source folder, run `./setup-mac-audio.sh`; `./setup-mac-audio.sh --undo` puts the
 normal output back. By hand:
 
 1. Install **BlackHole 2ch** and restart the Mac.

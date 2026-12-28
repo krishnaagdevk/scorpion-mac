@@ -68,7 +68,11 @@ function findBrowserExecutable() {
       "/Applications/Chromium.app/Contents/MacOS/Chromium",
       "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
     ];
-    return candidates.find((p) => fs.existsSync(p)) || null;
+    return (
+      candidates
+        .flatMap((p) => [p, path.join(os.homedir(), p)]) // ~/Applications: users who are not administrators
+        .find((p) => fs.existsSync(p)) || null
+    );
   }
 
   const bins = ["google-chrome", "chromium", "chromium-browser", "microsoft-edge"];

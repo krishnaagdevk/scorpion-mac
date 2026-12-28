@@ -11,7 +11,7 @@ const SCREEN_DENIED_HELP =
   'Already switched on there? Then the permission belongs to an earlier build. Select InterviewNote, remove it with the minus button, add it again, and reopen the app.';
 const SCREEN_SETTINGS_URL = 'x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture';
 const SYSTEM_AUDIO_UNSUPPORTED =
-  'On macOS 12, computer audio needs the free BlackHole audio driver. Run setup-mac-audio.sh, or see "Computer audio on macOS 12" in docs/MAC_INSTALL.md. The microphone works without it.';
+  'On macOS 12, computer audio needs the free BlackHole audio driver. InterviewNote opens its installer once: finish it, restart the Mac, and open InterviewNote again. The microphone works without it.';
 
 // Darwin 22 is macOS 13, the first with a system audio API.
 function supportsSystemAudio(platform = process.platform, release = os.release()) {

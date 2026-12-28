@@ -1,7 +1,7 @@
 "use strict";
 
-// Setup on every launch: installs whichever of Node.js, the OpenCode CLI and the Antigravity CLI
-// is missing, in the background, then opens
+// Setup on every launch: installs whichever of Node.js, the OpenCode CLI, the Antigravity CLI and, on
+// a Mac, Google Chrome and the macOS 12 audio driver is missing, in the background, then opens
 // Google's account chooser once if Antigravity is not signed in.
 // Sign-in is `agy login` itself: it opens the browser and receives the code on its own localhost
 // address, so nothing is copied by hand and this app never sees a token.
@@ -16,6 +16,7 @@ const {
   isOpenCodeInstalled,
   ensureOpenCodeReady,
 } = require("./opencode-installer");
+const { setUpAudioDriver, setUpBrowser } = require("../system/mac-setup");
 
 const LOGIN_TIMEOUT_MS = 5 * 60_000; // time to pick an account and approve
 
@@ -164,7 +165,7 @@ async function setUpNode({ onStatus = () => {}, installNodeJs = installNode } = 
 const RETRY_DELAY_MS = 30_000;
 const ATTEMPTS = 3; // downloads this large do get interrupted
 
-// Resolves to true when all three are installed. Every message also goes to cli-setup.log in
+// Resolves to true when everything is installed. Every message also goes to cli-setup.log in
 // `dataDir`, to see what happened on a computer where something did not install.
 async function setUpClis({
   onStatus = () => {},
@@ -187,7 +188,7 @@ async function setUpClis({
     onStatus({ ...status, tool });
   };
   const withRetry = async (tool, setUp) => {
-    const toolOptions = { ...options, onStatus: report(tool) };
+    const toolOptions = { ...options, dataDir, onStatus: report(tool) };
     for (let attempt = 1; ; attempt++) {
       const result = await setUp(toolOptions).catch((error) => {
         toolOptions.onStatus({ stage: "error", message: error.message });
@@ -198,14 +199,16 @@ async function setUpClis({
     }
   };
 
-  // OpenCode needs npm, so it waits for Node.js; a Node.js failure does not stop the other two.
-  const [nodeAndOpenCode, antigravity] = await Promise.all([
+  // OpenCode needs npm, so it waits for Node.js; a Node.js failure does not stop the others.
+  const results = await Promise.all([
     withRetry("node", setUpNode).then(
       async (node) => (await withRetry("opencode", setUpOpenCode)) && node,
     ),
     withRetry("antigravity", setUpAntigravity),
+    withRetry("browser", setUpBrowser),
+    withRetry("audio driver", setUpAudioDriver),
   ]);
-  return nodeAndOpenCode && antigravity;
+  return results.every(Boolean);
 }
 
 module.exports = {
